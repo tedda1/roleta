@@ -291,9 +291,9 @@
 
 /* ---------- Tela inicial: só o CPF ---------- */
 .painelCpf {
-  max-width: min(1080px, 100%);
+  max-width: min(560px, 100%);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: clamp(20px, 4vmin, 48px);
   align-items: center;
   text-align: left;

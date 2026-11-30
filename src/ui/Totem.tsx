@@ -16,7 +16,7 @@ import { PainelTeste } from "./PainelTeste";
 import { Celebracao } from "./Celebracao";
 import { IndicadorHorario } from "./IndicadorHorario";
 import { TEMAS, lerTema, type TemaRoleta } from "@/arte/temas";
-import { CHAMADAS, VERSOES, lerVersao, type Versao } from "@/versoes/base";
+import { VERSOES, lerVersao, type Versao } from "@/versoes/base";
 import { ouvirSom } from "./ouvirSom";
 import { ENTRADAS, Entrada, ModoPalco, Preferencias, SONS_FORMACAO, SomFormacao, lerEntrada, lerMusica, lerPreferencias, lerSom, proximo, salvarPreferencias } from "./preferencias";
 import type { VolumeMusica } from "@/audio/musica";
@@ -293,7 +293,7 @@ export default function Totem({ modoInicial, demo = false }: PropsTotem) {
         </GuardaPalco>
       )}
       <main
-        className={`${s.totem} ${modo === "3d" ? s.modo3d : ""} ${comRoleta ? "" : s.semRoleta} ${aguardandoRoleta ? s.aguardando : ""} ${estado.fase === "resultado" ? s.celebrando : ""}`}
+        className={`${s.totem} ${modo === "3d" ? s.modo3d : ""} ${comRoleta ? s.soRoleta : s.semRoleta} ${aguardandoRoleta ? s.aguardando : ""} ${estado.fase === "resultado" ? s.celebrando : ""}`}
       >
         <div ref={celulaRef} className={s.celula} data-roleta>
           {modo === "2d" && versao === "roleta" && <Palco2D store={store} fatias={estado.fatias} fase={estado.fase} leve={leve} tema={prefs.tema} />}
@@ -306,9 +306,6 @@ export default function Totem({ modoInicial, demo = false }: PropsTotem) {
             store={store}
             estado={estado}
             abrirAdmin={abrirAdmin}
-            aguardandoRoleta={aguardandoRoleta}
-            atrasoCss={modo === "2d"}
-            chamada={CHAMADAS[versao]}
           />
         </div>
       </main>

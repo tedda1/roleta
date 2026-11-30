@@ -534,23 +534,20 @@ const FRAG_FITA = /* glsl */ `
   varying vec3 vCor;
   varying float vFace;
   void main() {
-    // fita de seda: núcleo fino e quente, corpo suave, fios finos ao longo e pulsos de luz que
+    // fita de seda: núcleo fino e quente, corpo suave e pulsos de luz que
     // correm por ela; mais clara onde a fita "vira" de frente (vFace), mais fina de lado
     float b = 1.0 - abs(vLado);
     float nucleo = pow(b, 16.0) * 0.9;
     float corpo = pow(b, 2.4) * 0.34 + pow(b, 6.0) * 0.28;
-    // dois fios contínuos em paralelo, um de cada lado do núcleo (antes eram tracejados e finos)
-    float dl = abs(vLado) - 0.68;
-    float fios = exp(-dl * dl / 0.0075) * (0.5 + 0.5 * vFace) * 0.55;
     float onda = 0.72 + 0.28 * sin(vAo * 14.0 - uTempo * 1.1);
     float pulso = pow(max(0.0, sin(vAo * 7.0 - uTempo * 0.8)), 30.0) * pow(b, 3.0);
     float pontas = smoothstep(0.0, 0.14, vAo) * smoothstep(1.0, 0.84, vAo);
-    float a = ((nucleo + corpo + fios) * onda * (0.55 + 0.45 * vFace) + pulso * 0.9) * pontas * uOpacidade;
+    float a = ((nucleo + corpo) * onda * (0.55 + 0.45 * vFace) + pulso * 0.9) * pontas * uOpacidade;
     // cor mais saturada que a da paleta (o brilho aditivo sobre o céu claro tende ao branco)
     vec3 sat = clamp(mix(vec3(dot(vCor, vec3(0.2126, 0.7152, 0.0722))), vCor, 1.5), 0.0, 1.0);
     // o núcleo fica na própria cor (só um toque de branco); intensidade com teto, para o meio da
     // fita não estourar em branco (com bloom, ainda um pouco menos)
-    vec3 cor = mix(sat, vec3(1.0), clamp(nucleo * 0.08 + fios * 0.12 + pulso * 0.2, 0.0, 0.22));
+    vec3 cor = mix(sat, vec3(1.0), clamp(nucleo * 0.08 + pulso * 0.2, 0.0, 0.22));
     a = min(a, 0.9);
     #ifdef NO_ALVO_HDR
     a = min(a * 0.85, 0.8);

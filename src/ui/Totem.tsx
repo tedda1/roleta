@@ -2,6 +2,7 @@
 import dynamic from "next/dynamic";
 import { Component, ReactNode, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { som } from "@/audio/som";
+import { VOLUMES_MUSICA, musica } from "@/audio/musica";
 import { CONFIG_DEMO, OPCOES_DEMO } from "@/core/demo";
 import { TotemStore } from "@/core/totem";
 import Palco2D from "@/palco2d/Palco2D";
@@ -12,7 +13,8 @@ import { useKiosk } from "./kiosk";
 import { CpfSaindo, Painel } from "./Painel";
 import { PainelTeste } from "./PainelTeste";
 import { ouvirSom } from "./ouvirSom";
-import { ENTRADAS, Entrada, ModoPalco, Preferencias, SONS_FORMACAO, SomFormacao, lerEntrada, lerPreferencias, lerSom, proximo, salvarPreferencias } from "./preferencias";
+import { ENTRADAS, Entrada, ModoPalco, Preferencias, SONS_FORMACAO, SomFormacao, lerEntrada, lerMusica, lerPreferencias, lerSom, proximo, salvarPreferencias } from "./preferencias";
+import type { VolumeMusica } from "@/audio/musica";
 import { Qualidade, proximaQualidade } from "@/palco3d/qualidade";
 
 const QUALIDADES_URL: Qualidade[] = ["auto", "leve", "normal", "alta"];
@@ -44,7 +46,7 @@ interface PropsTotem {
 export default function Totem({ modoInicial, demo = false }: PropsTotem) {
   const [store] = useState(() => new TotemStore(undefined, demo ? OPCOES_DEMO : {}));
   const estado = useSyncExternalStore(store.assinar, store.getEstado, store.getEstado);
-  const [prefs, setPrefs] = useState<Preferencias>({ modo: modoInicial ?? "2d", qualidade: "auto", entrada: "cadentes", som: "acorde" });
+  const [prefs, setPrefs] = useState<Preferencias>({ modo: modoInicial ?? "2d", qualidade: "auto", entrada: "cadentes", som: "acorde", musica: "media" });
   const leve = prefs.qualidade === "leve";
   // nível efetivo da cena 3D (o avaliador de desempenho pode rebaixar durante o uso)
   const [nivelAtivo, setNivelAtivo] = useState<string | null>(null);
@@ -63,7 +65,7 @@ export default function Totem({ modoInicial, demo = false }: PropsTotem) {
   useEffect(() => {
     // A tela de teste não lê nem grava as preferências do totem real.
     const p = demo
-      ? { modo: modoInicial ?? "3d", qualidade: "auto" as Qualidade, entrada: "cadentes" as Entrada, som: "acorde" as SomFormacao, salvo: false }
+      ? { modo: modoInicial ?? "3d", qualidade: "auto" as Qualidade, entrada: "cadentes" as Entrada, som: "acorde" as SomFormacao, musica: "media" as VolumeMusica, salvo: false }
       : lerPreferencias();
     const q = new URLSearchParams(location.search);
     const modoUrl = q.get("modo");
@@ -73,6 +75,7 @@ export default function Totem({ modoInicial, demo = false }: PropsTotem) {
       modo: modoUrl === "2d" || modoUrl === "3d" ? modoUrl : p.salvo ? p.modo : (modoInicial ?? p.modo),
       entrada: lerEntrada(q.get("entrada")) ?? p.entrada,
       som: lerSom(q.get("som")) ?? p.som,
+      musica: lerMusica(q.get("musica")) ?? p.musica,
       qualidade: q.get("leve") === "1" ? "leve" : QUALIDADES_URL.includes(q.get("qualidade") as Qualidade) ? (q.get("qualidade") as Qualidade) : p.qualidade,
     });
     void store.iniciar().then(async () => {
@@ -87,8 +90,60 @@ export default function Totem({ modoInicial, demo = false }: PropsTotem) {
   }, [estado.evento?.som]);
   useEffect(() => store.aoTique(() => som.tique()), [store]);
   useEffect(() => {
-    if (estado.fase === "resultado" && !estado.retomada) som.brilho();
+    if (estado.fase === "resultado" && !estado.retomada) {
+      som.vitoria();
+      musica.abaixar(0.35, 2.4);
+    }
   }, [estado.fase, estado.retomada]);
+
+  // Música de fundo: liga assim que o áudio estiver liberado (no totem o Chrome abre com
+  // autoplay liberado; no navegador comum, no primeiro toque). Som do evento desligado = sem música.
+  const volumeMusica: VolumeMusica = (estado.evento?.som ?? true) ? prefs.musica : "desligada";
+  useEffect(() => {
+    if (volumeMusica === "desligada") {
+      musica.desligar();
+      return;
+    }
+    const tentar = () => {
+      som.desbloquear();
+      const ctx = som.contexto();
+      if (!ctx || ctx.state !== "running") return false;
+      musica.ligar(ctx, volumeMusica);
+      return true;
+    };
+    if (tentar()) return;
+    const id = setInterval(() => {
+      if (tentar()) clearInterval(id);
+    }, 500);
+    return () => clearInterval(id);
+  }, [volumeMusica]);
+  useEffect(() => () => musica.desligar(), []);
+  // mixagem: durante o giro a música baixa (os tiques aparecem); no resultado volta aos poucos
+  useEffect(() => {
+    musica.definirClima(estado.fase === "girando" ? 0.5 : estado.fase === "resultado" ? 0.8 : 1);
+  }, [estado.fase]);
+  // soltou a roleta
+  const faseAntesGiro = useRef(estado.fase);
+  useEffect(() => {
+    const antes = faseAntesGiro.current;
+    faseAntesGiro.current = estado.fase;
+    if (estado.fase === "girando" && antes === "pronto") som.lancar();
+  }, [estado.fase]);
+  // efeitos que a cena 3D avisa: viagem das cadentes, constelações acendendo, cadentes de fundo
+  useEffect(() => {
+    const viagem = (e: Event) => som.viagem(Number((e as CustomEvent).detail) || 3.5);
+    const constelacao = () => som.constelacao();
+    const meteoro = () => som.meteoro();
+    window.addEventListener("roleta:viagem", viagem);
+    window.addEventListener("roleta:constelacao", constelacao);
+    window.addEventListener("roleta:meteoro", meteoro);
+    return () => {
+      window.removeEventListener("roleta:viagem", viagem);
+      window.removeEventListener("roleta:constelacao", constelacao);
+      window.removeEventListener("roleta:meteoro", meteoro);
+      som.pararViagem();
+    };
+  }, []);
 
   // Confirmou o CPF: o cartão "descola" da tela (2D) ou vira estrela (3D) enquanto a roleta chega.
   const [cpfSaindo, setCpfSaindo] = useState<string | null>(null);
@@ -199,7 +254,11 @@ export default function Totem({ modoInicial, demo = false }: PropsTotem) {
   // no 2D toca junto com a chegada em CSS.
   const somEscolhido = prefs.som;
   useEffect(() => {
-    const formou = () => som.formacao(somEscolhido);
+    const formou = () => {
+      som.pararViagem();
+      som.formacao(somEscolhido);
+      musica.abaixar(0.4, 1.8);
+    };
     window.addEventListener("roleta:formou", formou);
     return () => window.removeEventListener("roleta:formou", formou);
   }, [somEscolhido]);
@@ -255,6 +314,8 @@ export default function Totem({ modoInicial, demo = false }: PropsTotem) {
           entrada={prefs.entrada}
           alternarEntrada={() => mudarPrefs({ ...prefs, entrada: proximo(ENTRADAS, prefs.entrada) })}
           somFormacao={prefs.som}
+          volumeMusica={prefs.musica}
+          alternarMusica={() => mudarPrefs({ ...prefs, musica: proximo(VOLUMES_MUSICA, prefs.musica) })}
           alternarSom={() => {
             const novo = proximo(SONS_FORMACAO, prefs.som);
             mudarPrefs({ ...prefs, som: novo });

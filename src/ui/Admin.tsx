@@ -22,6 +22,7 @@ import type { EstadoTotem, TotemStore } from "@/core/totem";
 import { AcoesEditor, EditorBrindes, ItemEditor } from "./EditorBrindes";
 import { ENTRADAS, NOMES_ENTRADA, NOMES_SOM, SONS_FORMACAO, proximo, type Preferencias } from "./preferencias";
 import { ouvirSom } from "./ouvirSom";
+import { NOMES_VOLUME_MUSICA, VOLUMES_MUSICA } from "@/audio/musica";
 import { Teclado } from "./Teclado";
 import { CampoTexto, TecladoTexto } from "./TecladoTexto";
 import s from "./Admin.module.css";
@@ -243,6 +244,9 @@ export function Admin({ store, estado, prefs, mudarPrefs, motivo3d, fechar }: Pr
       </button>
       <button className={s.botao} onClick={() => ouvirSom(prefs.som)}>
         ▶ Ouvir som
+      </button>
+      <button className={s.botao} onClick={() => mudarPrefs({ ...prefs, musica: proximo(VOLUMES_MUSICA, prefs.musica) })}>
+        Música de fundo: {NOMES_VOLUME_MUSICA[prefs.musica]}
       </button>
       <a className={s.botao} href="/diagnostico/">
         Diagnóstico do PC

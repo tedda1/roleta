@@ -12,6 +12,7 @@ class Som {
   private ultimoTique = 0;
   /** entrada do barramento com reverberação (seco + molhado) */
   private salao: GainNode | null = null;
+  private grupoViagem: GainNode | null = null;
   ativo = true;
 
   /** Precisa ser chamado dentro de um gesto do usuário (primeiro toque). */
@@ -284,11 +285,174 @@ class Som {
     }
   }
 
+  /** Tecla do teclado na tela: "gota de vidro" curta numa nota da pentatônica (varia a cada toque). */
   toque(): void {
     const ctx = this.pronto();
     if (!ctx) return;
     try {
-      this.nota(660, ctx.currentTime, 0.06, 0.05, "sine");
+      const notas = [1174.7, 1318.5, 1480, 1760, 1975.5];
+      const f = notas[Math.floor(Math.random() * notas.length)];
+      const t = ctx.currentTime;
+      this.nota(f, t, 0.12, 0.045, "sine");
+      this.nota(f * 2, t, 0.05, 0.012, "triangle");
+    } catch {
+      /* ignora */
+    }
+  }
+
+  /** Contexto de áudio (para a música de fundo usar o mesmo). */
+  contexto(): AudioContext | null {
+    return this.ctx;
+  }
+
+  /**
+   * Viagem das cadentes (entrada 3D), `dur` s até a roleta se formar: ar subindo (ruído com filtro
+   * abrindo), um tom que sobe devagar e cintilações cada vez mais frequentes. Acaba no instante da
+   * formação, onde entra o som da formação.
+   */
+  viagem(dur: number): void {
+    const ctx = this.pronto();
+    if (!ctx) return;
+    try {
+      this.pararViagem();
+      // grupo próprio: se a roleta se formar antes (toque para pular), o som da viagem corta
+      const d = ctx.createGain();
+      d.connect(this.barramento(ctx));
+      this.grupoViagem = d;
+      const t = ctx.currentTime + 0.02;
+      const fim = Math.max(1, dur);
+      this.ruido(ctx, t, fim, "bandpass", 350, 4200, 0.09, fim * 0.85, d, 1.4);
+      // tom subindo (quinta de Ré), suave
+      for (const [f0, f1, v] of [
+        [146.83, 587.33, 0.03],
+        [220, 880, 0.018],
+      ] as const) {
+        const o = ctx.createOscillator();
+        o.type = "triangle";
+        o.frequency.setValueAtTime(f0, t);
+        o.frequency.exponentialRampToValueAtTime(f1, t + fim);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(v, t + fim * 0.7);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + fim + 0.1);
+        o.connect(g).connect(d);
+        o.start(t);
+        o.stop(t + fim + 0.15);
+      }
+      // cintilações: mais densas perto do fim
+      const notas = [1760, 1975.5, 2217.5, 2637, 2960, 3520];
+      for (let i = 0; i < 16; i++) {
+        const u = Math.sqrt((i + Math.random()) / 16);
+        this.nota(notas[Math.floor(Math.random() * notas.length)], t + u * fim * 0.95, 0.35, 0.012 + 0.012 * u, "sine", d);
+      }
+    } catch {
+      /* ignora */
+    }
+  }
+
+  /** Corta o som da viagem (a roleta se formou ou a chegada foi interrompida). */
+  pararViagem(): void {
+    const g = this.grupoViagem;
+    const ctx = this.ctx;
+    this.grupoViagem = null;
+    if (!g || !ctx) return;
+    const t = ctx.currentTime;
+    g.gain.cancelScheduledValues(t);
+    g.gain.setValueAtTime(g.gain.value, t);
+    g.gain.linearRampToValueAtTime(0, t + 0.12);
+    setTimeout(() => g.disconnect(), 400);
+  }
+
+  /** Constelação acendeu na viagem: sininho agudo e curto. */
+  constelacao(): void {
+    const ctx = this.pronto();
+    if (!ctx) return;
+    try {
+      const notas = [1174.7, 1318.5, 1480, 1760];
+      this.sino(notas[Math.floor(Math.random() * notas.length)], ctx.currentTime + 0.01, 0.022, this.barramento(ctx));
+    } catch {
+      /* ignora */
+    }
+  }
+
+  /** Soltou a roleta: "whoosh" descendo + batida grave curta. */
+  lancar(): void {
+    const ctx = this.pronto();
+    if (!ctx) return;
+    try {
+      const d = this.barramento(ctx);
+      const t = ctx.currentTime + 0.01;
+      this.ruido(ctx, t, 0.55, "bandpass", 2600, 380, 0.14, 0.04, d, 1.1);
+      const o = ctx.createOscillator();
+      o.type = "sine";
+      o.frequency.setValueAtTime(110, t);
+      o.frequency.exponentialRampToValueAtTime(55, t + 0.2);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.18, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+      o.connect(g).connect(d);
+      o.start(t);
+      o.stop(t + 0.32);
+    } catch {
+      /* ignora */
+    }
+  }
+
+  /**
+   * A roleta parou no brinde: estrondo grave, arpejo subindo (Ré maior, duas oitavas), prato
+   * abrindo e uma chuva de brilhos descendo. ~2,5 s.
+   */
+  vitoria(): void {
+    const ctx = this.pronto();
+    if (!ctx) return;
+    try {
+      const d = this.barramento(ctx);
+      const t = ctx.currentTime + 0.02;
+      const o = ctx.createOscillator();
+      o.type = "sine";
+      o.frequency.setValueAtTime(90, t);
+      o.frequency.exponentialRampToValueAtTime(40, t + 0.5);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.28, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+      o.connect(g).connect(d);
+      o.start(t);
+      o.stop(t + 0.75);
+      [587.33, 739.99, 880, 1174.7, 1480, 1760, 2349.3].forEach((f, i) => {
+        this.nota(f, t + i * 0.065, 1.1, 0.05, "triangle", d);
+        this.nota(f * 1.003, t + i * 0.065, 0.9, 0.02, "sine", d);
+      });
+      this.ruido(ctx, t + 0.1, 1.6, "highpass", 6000, 9000, 0.05, 0.5, d);
+      for (let i = 0; i < 12; i++) {
+        const f = [3520, 2960, 2637, 2349.3, 1975.5, 1760][Math.floor(Math.random() * 6)];
+        this.nota(f, t + 0.5 + i * 0.1 + Math.random() * 0.05, 0.4, 0.014, "sine", d);
+      }
+    } catch {
+      /* ignora */
+    }
+  }
+
+  /** Cadente de fundo cruzando o céu: assobio agudo descendo, bem baixinho. */
+  meteoro(): void {
+    const ctx = this.pronto();
+    if (!ctx) return;
+    try {
+      const d = this.barramento(ctx);
+      const t = ctx.currentTime + 0.01;
+      const o = ctx.createOscillator();
+      o.type = "sine";
+      o.frequency.setValueAtTime(2600 + Math.random() * 600, t);
+      o.frequency.exponentialRampToValueAtTime(1100, t + 0.9);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.008, t + 0.1);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.95);
+      o.connect(g).connect(d);
+      o.start(t);
+      o.stop(t + 1);
+      this.ruido(ctx, t, 0.8, "highpass", 5000, 3000, 0.012, 0.15, d);
     } catch {
       /* ignora */
     }

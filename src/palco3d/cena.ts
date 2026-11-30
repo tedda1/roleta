@@ -135,6 +135,12 @@ const K_FREIO_PERSEG = 6;
 const IGNORA_TOQUE_MS = 300; // o toque que confirmou o CPF não pode pular a chegada
 const EVENTO_CHEGADA = "roleta:chegada-concluida";
 const EVENTO_FORMOU = "roleta:formou";
+/** viagem animada começou (detail: segundos até a roleta se formar) */
+const EVENTO_VIAGEM = "roleta:viagem";
+/** uma constelação acendeu na viagem */
+const EVENTO_CONSTELACAO = "roleta:constelacao";
+/** uma cadente de fundo começou a cruzar o céu */
+const EVENTO_METEORO = "roleta:meteoro";
 const INCLINACAO_ATIVA = -0.42;
 const COS_INC = Math.cos(INCLINACAO_ATIVA);
 const SIN_INC = Math.sin(INCLINACAO_ATIVA);
@@ -615,13 +621,16 @@ const VERT_CAD_CABECA = /* glsl */ `
   attribute float aBrilho;
   attribute float aTam;
   attribute vec3 aCor;
+  attribute float aFase;
   uniform float uEscala;
   varying vec3 vCor;
   varying float vB;
+  varying float vFase;
   void main() {
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
     vB = aBrilho;
     vCor = aCor;
+    vFase = aFase;
     float tam = aTam * (0.65 + 0.35 * min(aBrilho, 1.6)) * uEscala / max(0.05, -mv.z);
     gl_PointSize = (aBrilho < 0.002 || mv.z > -0.1) ? 0.0 : clamp(tam, 2.0, uEscala * 0.07);
     gl_Position = projectionMatrix * mv;
@@ -630,15 +639,25 @@ const VERT_CAD_CABECA = /* glsl */ `
 
 const FRAG_CAD_CABECA = /* glsl */ `
   uniform float uMestre;
+  uniform float uTempo;
   varying vec3 vCor;
   varying float vB;
+  varying float vFase;
   void main() {
+    // cabeça: núcleo branco, halo e aura na cor da logo, raios em cruz girando devagar e
+    // raios finos a 45°, pulsando cada uma no seu ritmo
     vec2 c = gl_PointCoord - 0.5;
     float d2 = dot(c, c);
-    float halo = exp(-d2 * 26.0);
-    float nucleo = exp(-d2 * 300.0);
-    float raios = exp(-abs(c.x) * 70.0) * exp(-abs(c.y) * 8.0) + exp(-abs(c.y) * 70.0) * exp(-abs(c.x) * 8.0);
-    vec3 cor = vCor * (halo * 0.9 + raios * 0.55) + vec3(1.0) * (nucleo * 1.5 + halo * halo * 0.25);
+    float halo = exp(-d2 * 22.0);
+    float nucleo = exp(-d2 * 380.0);
+    float anel = exp(-pow((sqrt(d2) - 0.15) * 28.0, 2.0)) * 0.22;
+    float ang = uTempo * 1.3 + vFase * 6.2832;
+    vec2 q = mat2(cos(ang), -sin(ang), sin(ang), cos(ang)) * c;
+    float raios = exp(-abs(q.x) * 80.0) * exp(-abs(q.y) * 7.0) + exp(-abs(q.y) * 80.0) * exp(-abs(q.x) * 7.0);
+    vec2 q2 = mat2(0.7071, -0.7071, 0.7071, 0.7071) * q;
+    float raios2 = (exp(-abs(q2.x) * 120.0) * exp(-abs(q2.y) * 15.0) + exp(-abs(q2.y) * 120.0) * exp(-abs(q2.x) * 15.0)) * 0.45;
+    float pulso = 0.86 + 0.14 * sin(uTempo * 9.0 + vFase * 20.0);
+    vec3 cor = vCor * (halo * 0.85 + (raios + raios2) * 0.6 + anel) * pulso + vec3(1.0) * (nucleo * 1.6 + halo * halo * 0.3);
     gl_FragColor = vec4(cor * vB * uMestre, 1.0);
     #ifdef COR_CORRETA
     // converte só o TOM para a saída (sRGB); a intensidade (queda do brilho) fica como foi ajustada
@@ -675,16 +694,72 @@ const VERT_CAD_RASTRO = /* glsl */ `
 
 const FRAG_CAD_RASTRO = /* glsl */ `
   uniform float uMestre;
+  uniform float uTempo;
   varying float vAo;
   varying float vLado;
   varying float vAlfa;
   varying vec3 vCor;
+  float hash12(vec2 p) {
+    return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+  }
   void main() {
+    // fio quente e fino no meio, corpo colorido, brilho largo por fora, ondas de energia
+    // correndo para trás e grãos que piscam (poeira de estrela); a cauda esfria de cor
     float b = 1.0 - abs(vLado);
-    float nucleo = pow(b, 4.0) * 1.1 + b * 0.25;
-    float desbota = pow(1.0 - vAo, 1.5);
-    vec3 cor = mix(vec3(1.0, 0.97, 0.9), vCor, smoothstep(0.0, 0.22, vAo));
-    gl_FragColor = vec4(cor * nucleo * desbota * vAlfa * uMestre, 1.0);
+    float desbota = pow(1.0 - vAo, 1.35);
+    float nucleo = pow(b, 12.0) * 1.1 * (1.0 - 0.8 * vAo);
+    float corpo = pow(b, 1.8) * 0.85 + b * 0.3;
+    float onda = 0.8 + 0.2 * sin(vAo * 32.0 - uTempo * 14.0);
+    vec2 cel = vec2(floor(vAo * 44.0), floor((vLado + 1.0) * 3.0));
+    float h = hash12(cel);
+    float grao = step(0.8, h) * (0.5 + 0.5 * sin(uTempo * 17.0 + h * 40.0)) * pow(b, 1.2) * smoothstep(0.04, 0.3, vAo);
+    vec3 base = mix(vec3(1.0, 0.97, 0.9), vCor, smoothstep(0.0, 0.1, vAo));
+    base = mix(base, vCor * vec3(0.75, 0.8, 1.15), smoothstep(0.55, 1.0, vAo));
+    vec3 cor = base * corpo * onda + vec3(1.0) * nucleo + mix(vCor, vec3(1.0), 0.55) * grao * 0.85;
+    gl_FragColor = vec4(cor * desbota * vAlfa * uMestre, 1.0);
+    #ifdef COR_CORRETA
+    // converte só o TOM para a saída (sRGB); a intensidade (queda do brilho) fica como foi ajustada
+    float pico = max(max(gl_FragColor.r, gl_FragColor.g), gl_FragColor.b);
+    if (pico > 0.0) gl_FragColor.rgb = sRGBTransferOETF(vec4(gl_FragColor.rgb / pico, 1.0)).rgb * pico;
+    #ifdef NO_ALVO_HDR
+    // bloom: a cena vai para um alvo linear e o OutputPass converte no fim; volta o valor "de tela" para linear
+    gl_FragColor.rgb = sRGBTransferEOTF(vec4(gl_FragColor.rgb, 1.0)).rgb;
+    #endif
+    // sem NaN/infinito: no alvo HDR do bloom eles se espalham e apagam a tela
+    gl_FragColor = (any(isnan(gl_FragColor)) || any(isinf(gl_FragColor))) ? vec4(0.0) : clamp(gl_FragColor, 0.0, 16.0);
+    #endif
+  }
+`;
+
+/** Poeira de estrela que se solta dos rastros das cadentes (pontos que cintilam e se espalham). */
+const VERT_CAD_POEIRA = /* glsl */ `
+  attribute float aBrilho;
+  attribute float aFase;
+  attribute vec3 aCor;
+  uniform float uEscala;
+  uniform float uTempo;
+  varying vec3 vCor;
+  varying float vB;
+  void main() {
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    float tw = 0.45 + 0.55 * sin(uTempo * 15.0 + aFase * 50.0);
+    vB = aBrilho * tw;
+    vCor = aCor;
+    float tam = (0.03 + 0.025 * fract(aFase * 7.0)) * uEscala / max(0.05, -mv.z);
+    gl_PointSize = (aBrilho < 0.002 || mv.z > -0.1) ? 0.0 : clamp(tam, 1.5, uEscala * 0.02);
+    gl_Position = projectionMatrix * mv;
+  }
+`;
+
+const FRAG_CAD_POEIRA = /* glsl */ `
+  uniform float uMestre;
+  varying vec3 vCor;
+  varying float vB;
+  void main() {
+    vec2 c = gl_PointCoord - 0.5;
+    float d2 = dot(c, c);
+    float a = exp(-d2 * 40.0) + exp(-d2 * 300.0);
+    gl_FragColor = vec4(mix(vCor, vec3(1.0), 0.55) * a * vB * uMestre, 1.0);
     #ifdef COR_CORRETA
     // converte só o TOM para a saída (sRGB); a intensidade (queda do brilho) fica como foi ajustada
     float pico = max(max(gl_FragColor.r, gl_FragColor.g), gl_FragColor.b);
@@ -1112,6 +1187,8 @@ interface GrupoConstelacao {
   dMin: number;
   ativo: boolean;
   memoria: number;
+  /** já avisou a interface (som) que acendeu nesta chegada */
+  tocou?: boolean;
 }
 
 export class Cena {
@@ -1230,7 +1307,12 @@ export class Cena {
   private cadRastros!: Mesh;
   /** cores (linear) de cada cadente: rgb por cadente */
   private cadCores: Float32Array;
-  private uCad = { uMestre: this.uMestre, uEscala: this.uniformesComuns.uEscala };
+  private uCad = { uMestre: this.uMestre, uEscala: this.uniformesComuns.uEscala, uTempo: this.uniformesComuns.uTempo };
+  /** poeira solta dos rastros: P pontos por cadente, deslocamentos fixos e posição ao longo do rastro */
+  private cadPoeira!: Points;
+  private nPoeira = 0;
+  private poeiraOff = new Float32Array(0);
+  private poeiraAo = new Float32Array(0);
   private vEsp = new Vector3();
   private vForm = new Vector3();
   private formouEmitido = false;
@@ -1379,7 +1461,9 @@ export class Cena {
       console.warn("Céu com nebulosas indisponível; seguindo com a cor de fundo.", e);
     }
     this.estrelas = this.criarEstrelas();
-    this.meteoros = new Meteoros(this.leve ? 2 : 3, this.leve ? [5, 10] : [2.2, 5.5], CORES_LOGO.map((h) => corLogo(h)));
+    this.meteoros = new Meteoros(this.leve ? 2 : 3, this.leve ? [5, 10] : [2.2, 5.5], CORES_LOGO.map((h) => corLogo(h)), () =>
+      window.dispatchEvent(new CustomEvent(EVENTO_METEORO)),
+    );
     this.cena.add(this.meteoros.malha);
     this.descartaveis.push({ dispose: () => this.meteoros.descartar() });
     this.cena.add(this.estrelas);
@@ -1538,7 +1622,7 @@ export class Cena {
     // ---------- estrelas cadentes (entrada e explosão do resultado) ----------
     // uma cadente por cor da logo (na ordem de CORES_LOGO), em todos os níveis
     this.nCad = N_CORES_LOGO;
-    this.nRastroCad = this.leve ? 14 : 22;
+    this.nRastroCad = this.leve ? 14 : 30;
     this.cadParam = new Float32Array(this.nCad * NP);
     this.cadAmostras = new Float32Array(this.nRastroCad * 3);
     this.cadLider = new Float32Array(this.nRastroCad * NQ);
@@ -1575,7 +1659,7 @@ export class Cena {
     this.renderer.debug.onShaderError = () => this.falhar("falha ao compilar shader");
     const daViagem: { visible: boolean }[] = [
       this.estrelaViajante, this.rastro, this.warp, this.ligacoes, this.nosAcesos, this.anel, this.enxame,
-      this.cadCabecas, this.cadRastros, this.setor,
+      this.cadCabecas, this.cadRastros, this.cadPoeira, this.meteoros.malha, this.setor,
     ];
     daViagem.forEach((o) => (o.visible = true));
     // níveis normal/alta: todos os shaders próprios convertem a cor para a saída (sRGB), como a face
@@ -1899,7 +1983,8 @@ export class Cena {
     posC.setUsage(DynamicDrawUsage);
     const brilho = new BufferAttribute(new Float32Array(n), 1);
     brilho.setUsage(DynamicDrawUsage);
-    const tam = new Float32Array(n).map((_, i) => 0.1 + ((i * 7) % 5) * 0.012);
+    const tam = new Float32Array(n).map((_, i) => 0.13 + ((i * 7) % 5) * 0.014);
+    gc.setAttribute("aFase", new BufferAttribute(new Float32Array(n).map((_, i) => (i * 0.618) % 1), 1));
     gc.setAttribute("position", posC);
     gc.setAttribute("aBrilho", brilho);
     gc.setAttribute("aTam", new BufferAttribute(tam, 1));
@@ -1952,7 +2037,7 @@ export class Cena {
     gr.setAttribute("aCor", new BufferAttribute(cor, 3));
     gr.setIndex(indices);
     const mr = new ShaderMaterial({
-      uniforms: { uMestre: this.uMestre },
+      uniforms: { uMestre: this.uMestre, uTempo: this.uniformesComuns.uTempo },
       vertexShader: VERT_CAD_RASTRO,
       fragmentShader: FRAG_CAD_RASTRO,
       transparent: true,
@@ -1965,6 +2050,46 @@ export class Cena {
     this.cadRastros.renderOrder = 2;
     this.cadRastros.visible = false;
     this.cena.add(this.cadRastros);
+
+    // poeira: P pontos por cadente, espalhados ao longo do rastro (mais velhos = mais espalhados)
+    const P = this.leve ? 6 : 14;
+    this.nPoeira = P;
+    const np = n * P;
+    const rp = gerador(41);
+    this.poeiraOff = new Float32Array(np * 3);
+    this.poeiraAo = new Float32Array(np);
+    const fase = new Float32Array(np);
+    const corP = new Float32Array(np * 3);
+    for (let i = 0; i < np; i++) {
+      // direção aleatória numa esfera, raio até ~0,09 u
+      const th = rp() * TAU;
+      const cz = rp() * 2 - 1;
+      const sz = Math.sqrt(1 - cz * cz);
+      const r = 0.02 + rp() * 0.07;
+      this.poeiraOff.set([sz * Math.cos(th) * r, sz * Math.sin(th) * r, cz * r], i * 3);
+      this.poeiraAo[i] = 0.08 + rp() * 0.88;
+      fase[i] = rp();
+      const ic = Math.floor(i / P);
+      corP.set([this.cadCores[ic * 3], this.cadCores[ic * 3 + 1], this.cadCores[ic * 3 + 2]], i * 3);
+    }
+    const gp = new BufferGeometry();
+    gp.setAttribute("position", new BufferAttribute(new Float32Array(np * 3), 3).setUsage(DynamicDrawUsage));
+    gp.setAttribute("aBrilho", new BufferAttribute(new Float32Array(np), 1).setUsage(DynamicDrawUsage));
+    gp.setAttribute("aFase", new BufferAttribute(fase, 1));
+    gp.setAttribute("aCor", new BufferAttribute(corP, 3));
+    const mp = new ShaderMaterial({
+      uniforms: this.uCad,
+      vertexShader: VERT_CAD_POEIRA,
+      fragmentShader: FRAG_CAD_POEIRA,
+      transparent: true,
+      depthWrite: false,
+      blending: AdditiveBlending,
+    });
+    this.cadPoeira = new Points(gp, mp);
+    this.cadPoeira.frustumCulled = false;
+    this.cadPoeira.renderOrder = 2;
+    this.cadPoeira.visible = false;
+    this.cena.add(this.cadPoeira);
   }
 
   /** Faíscas ao tocar o céu: pool fixo, atualização na CPU só das vivas. */
@@ -2360,6 +2485,8 @@ export class Cena {
     this.formouEmitido = false;
     // uma celebração que ainda se apagava some (as cadentes passam a ser da entrada)
     this.encerrarCelebracao();
+    const ateFormar = (this.durChegada * T_POUSO) / T_FIM;
+    window.dispatchEvent(new CustomEvent(EVENTO_VIAGEM, { detail: ateFormar }));
   }
 
   /** A roleta se formou (flash): avisa a interface (som), uma vez por chegada animada. */
@@ -2687,6 +2814,7 @@ export class Cena {
           this.modoCadentes = 0;
           this.cadCabecas.visible = false;
           this.cadRastros.visible = false;
+          this.cadPoeira.visible = false;
         }
       }
       this.aplicarNucleoCadentes(tau);
@@ -2806,6 +2934,7 @@ export class Cena {
       const g = this.gruposConst[i];
       if (!g.ativo || janela <= 0) {
         g.memoria = 0;
+        g.tocou = false;
         this.aceso[i] = 0;
         this.cadDoGrupo[i] = -1;
         continue;
@@ -2813,6 +2942,10 @@ export class Cena {
       const k = 1 - faixa(this.vEstrela.distanceTo(g.centro), g.dMin + 0.2, g.dMin + 3.2);
       g.memoria = Math.max(k * k * (3 - 2 * k), g.memoria - this.dtRoteiro * 1.2);
       this.aceso[i] = g.memoria * janela;
+      if (this.aceso[i] > 0.35 && !g.tocou && this.mestreChegada > 0.5) {
+        g.tocou = true;
+        window.dispatchEvent(new CustomEvent(EVENTO_CONSTELACAO));
+      }
       const alvo = this.alvosLig[i];
       if (this.aceso[i] > 0.002) {
         algum = true;
@@ -3164,7 +3297,7 @@ export class Cena {
     const olhar = this.vCima;
     const lado = this.vLadoRastro;
     const lag = explosao ? LAG_RASTRO_EXP : LAG_RASTRO_CAD;
-    const largura = (explosao ? 0.028 : 0.036) * (this.leve ? 0.9 : 1);
+    const largura = (explosao ? 0.036 : 0.05) * (this.leve ? 0.9 : 1);
     if (!explosao) {
       // referencial do líder em cada instante amostrado (o mesmo para todas as cadentes). No
       // pulo a câmera/líder seguem pela curva com o roteiro parado: a história anda junto (dS)
@@ -3172,6 +3305,11 @@ export class Cena {
       for (let j = 0; j < m; j++) this.quadroLider(j, saturar(sDoRoteiro(t - (lag * j) / (m - 1)) + dS));
     }
     let alguma = false;
+    const P = this.nPoeira;
+    const attrPP = this.cadPoeira.geometry.getAttribute("position") as BufferAttribute;
+    const attrPB = this.cadPoeira.geometry.getAttribute("aBrilho") as BufferAttribute;
+    const posP = attrPP.array as Float32Array;
+    const briP = attrPB.array as Float32Array;
     for (let i = 0; i < n; i++) {
       const o = i * NP;
       const t0 = p[o + P_T_INI];
@@ -3197,6 +3335,7 @@ export class Cena {
       const base = i * m * 2;
       if (aR < 0.002) {
         for (let k = 0; k < m * 2; k++) alfa[base + k] = 0;
+        briP.fill(0, i * P, i * P + P);
         alguma = alguma || b > 0.002;
         continue;
       }
@@ -3231,10 +3370,27 @@ export class Cena {
         alfa[base + j * 2] = aR;
         alfa[base + j * 2 + 1] = aR;
       }
+      // poeira: presa a um ponto do rastro, afastada dele quanto mais velha
+      for (let q = 0; q < P; q++) {
+        const ip = i * P + q;
+        const ao = this.poeiraAo[ip];
+        const jf = ao * (m - 1);
+        const j0 = Math.floor(jf);
+        const j1 = Math.min(m - 1, j0 + 1);
+        const f = jf - j0;
+        const espalha = 0.4 + ao * 2.2;
+        for (let e = 0; e < 3; e++) {
+          posP[ip * 3 + e] = pts[j0 * 3 + e] + (pts[j1 * 3 + e] - pts[j0 * 3 + e]) * f + this.poeiraOff[ip * 3 + e] * espalha;
+        }
+        briP[ip] = aR * (1 - ao) * 0.9;
+      }
     }
     this.cadCabecas.visible = alguma;
     this.cadRastros.visible = alguma;
+    this.cadPoeira.visible = alguma && P > 0;
     if (!alguma) return;
+    attrPP.needsUpdate = true;
+    attrPB.needsUpdate = true;
     attrC.needsUpdate = true;
     attrB.needsUpdate = true;
     attrR.needsUpdate = true;
@@ -3321,6 +3477,7 @@ export class Cena {
       this.modoCadentes = 0;
       this.cadCabecas.visible = false;
       this.cadRastros.visible = false;
+      this.cadPoeira.visible = false;
     }
     if (this.modoRevelacao !== "chegando") {
       this.estrelaViajante.visible = false;
@@ -3362,6 +3519,7 @@ export class Cena {
         this.modoCadentes = 0;
         this.cadCabecas.visible = false;
         this.cadRastros.visible = false;
+        this.cadPoeira.visible = false;
       }
       return;
     }
@@ -3419,6 +3577,7 @@ export class Cena {
     this.anel.visible = false;
     this.cadCabecas.visible = false;
     this.cadRastros.visible = false;
+    this.cadPoeira.visible = false;
     this.modoCadentes = 0;
   }
 

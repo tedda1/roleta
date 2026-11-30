@@ -20,6 +20,14 @@ Quando o CPF é confirmado:
   - No instante em que a roleta se forma toca um **som** sintetizado, à escolha (Administrador >
     **Som da roleta**, ou `?som=`): *Acorde brilhante*, *Sinos*, *Cristal mágico*, *Impacto cósmico*
     e *Fanfarra*. Trocar o som já toca o novo; o botão **▶ Ouvir som** repete.
+  - **Música de fundo** "Constelação", sintetizada na hora (sem arquivo, sem direitos autorais):
+    Ré maior, 100 BPM, pad, arpejo cintilante com eco, baixo, batida leve de festa e brilhos.
+    Volume em Administrador > **Música de fundo** (desligada/baixa/média/alta) ou `?musica=`;
+    baixa sozinha durante o giro e nos efeitos fortes. No totem começa sozinha (o `INICIAR.cmd`
+    libera o autoplay); num navegador comum, no primeiro toque. Som do evento desligado = sem música.
+  - **Efeitos sonoros:** teclas do CPF, viagem das cadentes (ar subindo e cintilações),
+    sininho quando uma constelação acende, "whoosh" ao soltar a roleta, comemoração no resultado
+    e um assobio baixinho quando uma cadente de fundo cruza o céu.
   - **Fundo do espaço:** nebulosas nas cores da paleta/logo e a Via Láctea (com faixas de poeira),
     geradas uma vez na GPU ao abrir (`src/palco3d/ceu.ts`), mais estrelinhas concentradas na faixa.
     As constelações têm linhas finas e suaves (com um brilho que corre por elas) e estrelas com

@@ -536,13 +536,16 @@ const FRAG_FITA = /* glsl */ `
   void main() {
     // fita de seda: núcleo fino e quente, corpo suave e pulsos de luz que
     // correm por ela; mais clara onde a fita "vira" de frente (vFace), mais fina de lado
-    float b = 1.0 - abs(vLado);
+    // limitado a 0..1: na borda a interpolação passa um pouco de 1 e pow(negativo) vira NaN,
+    // que aparecia como uma linha pontilhada de cada lado da fita
+    float b = clamp(1.0 - abs(vLado), 0.0, 1.0);
     float nucleo = pow(b, 16.0) * 0.9;
     float corpo = pow(b, 2.4) * 0.34 + pow(b, 6.0) * 0.28;
     float onda = 0.72 + 0.28 * sin(vAo * 14.0 - uTempo * 1.1);
     float pulso = pow(max(0.0, sin(vAo * 7.0 - uTempo * 0.8)), 30.0) * pow(b, 3.0);
     float pontas = smoothstep(0.0, 0.14, vAo) * smoothstep(1.0, 0.84, vAo);
-    float a = ((nucleo + corpo) * onda * (0.55 + 0.45 * vFace) + pulso * 0.9) * pontas * uOpacidade;
+    float borda = smoothstep(1.0, 0.8, abs(vLado));
+    float a = borda * ((nucleo + corpo) * onda * (0.55 + 0.45 * vFace) + pulso * 0.9) * pontas * uOpacidade;
     // cor mais saturada que a da paleta (o brilho aditivo sobre o céu claro tende ao branco)
     vec3 sat = clamp(mix(vec3(dot(vCor, vec3(0.2126, 0.7152, 0.0722))), vCor, 1.5), 0.0, 1.0);
     // o núcleo fica na própria cor (só um toque de branco); intensidade com teto, para o meio da
@@ -715,8 +718,8 @@ const FRAG_CAD_RASTRO = /* glsl */ `
   void main() {
     // fio quente e fino no meio, corpo colorido, brilho largo por fora, ondas de energia
     // correndo para trás e grãos que piscam (poeira de estrela); a cauda esfria de cor
-    float b = 1.0 - abs(vLado);
-    float desbota = pow(1.0 - vAo, 1.35);
+    float b = clamp(1.0 - abs(vLado), 0.0, 1.0);
+    float desbota = pow(clamp(1.0 - vAo, 0.0, 1.0), 1.35);
     float nucleo = pow(b, 12.0) * 1.1 * (1.0 - 0.8 * vAo);
     float corpo = pow(b, 1.8) * 0.85 + b * 0.3;
     float onda = 0.8 + 0.2 * sin(vAo * 32.0 - uTempo * 14.0);
@@ -936,9 +939,9 @@ const FRAG_RASTRO = /* glsl */ `
   varying float vAo;
   varying float vLado;
   void main() {
-    float b = 1.0 - abs(vLado);
+    float b = clamp(1.0 - abs(vLado), 0.0, 1.0);
     float nucleo = pow(b, 5.0) * 1.2 + b * 0.3;
-    float desbota = pow(1.0 - vAo, 1.6);
+    float desbota = pow(clamp(1.0 - vAo, 0.0, 1.0), 1.6);
     vec3 cor = mix(uCorCabeca, uCorMeio, smoothstep(0.0, 0.3, vAo));
     cor = mix(cor, uCorCauda, smoothstep(0.3, 1.0, vAo));
     gl_FragColor = vec4(cor * nucleo * desbota * uAlfa * uMestre, 1.0);

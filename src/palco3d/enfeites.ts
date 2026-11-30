@@ -262,6 +262,8 @@ export class Meteoros {
     n: number,
     private intervalo: [number, number],
     private paleta: Color[],
+    /** avisado a cada cadente lançada (a interface toca um som baixinho) */
+    private aoLancar?: () => void,
   ) {
     this.pool = Array.from({ length: n }, () => ({
       ativo: false,
@@ -341,7 +343,10 @@ export class Meteoros {
     this.espera -= dt;
     if (ligado && this.espera <= 0) {
       const livre = this.pool.findIndex((m) => !m.ativo);
-      if (livre >= 0) this.lancar(this.pool[livre], livre, camera);
+      if (livre >= 0) {
+        this.lancar(this.pool[livre], livre, camera);
+        this.aoLancar?.();
+      }
       const [a, b] = this.intervalo;
       this.espera = a + Math.random() * (b - a);
     }

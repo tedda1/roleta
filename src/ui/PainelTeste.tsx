@@ -9,6 +9,7 @@ import { LIMITE_BRINDES } from "@/core/regras";
 import type { EstadoTotem, TotemStore } from "@/core/totem";
 import { NOMES_ENTRADA, NOMES_SOM, type Entrada, type ModoPalco, type SomFormacao } from "./preferencias";
 import { ouvirSom } from "./ouvirSom";
+import { NOMES_VOLUME_MUSICA, type VolumeMusica } from "@/audio/musica";
 import { NOMES_QUALIDADE, type Qualidade } from "@/palco3d/qualidade";
 import s from "./PainelTeste.module.css";
 
@@ -29,9 +30,11 @@ interface Props {
   somFormacao: SomFormacao;
   /** troca o som de formação e já toca o novo */
   alternarSom: () => void;
+  volumeMusica: VolumeMusica;
+  alternarMusica: () => void;
 }
 
-export function PainelTeste({ store, estado, modo, qualidade, nivelAtivo, motivo3d, aguardandoRoleta, alternarModo, alternarQualidade, entrada, alternarEntrada, somFormacao, alternarSom }: Props) {
+export function PainelTeste({ store, estado, modo, qualidade, nivelAtivo, motivo3d, aguardandoRoleta, alternarModo, alternarQualidade, entrada, alternarEntrada, somFormacao, alternarSom, volumeMusica, alternarMusica }: Props) {
   const [aberto, setAberto] = useState(true);
   const [auto, setAuto] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -167,6 +170,9 @@ export function PainelTeste({ store, estado, modo, qualidade, nivelAtivo, motivo
         </button>
         <button className={s.botao} onClick={() => ouvirSom(somFormacao)}>
           ▶ Ouvir som
+        </button>
+        <button className={s.botao} onClick={alternarMusica}>
+          Música: {NOMES_VOLUME_MUSICA[volumeMusica]}
         </button>
         <button className={s.botao} onClick={alternarQualidade}>
           Qualidade: {NOMES_QUALIDADE[qualidade]}

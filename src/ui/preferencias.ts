@@ -1,5 +1,6 @@
 /** Preferências locais do operador (conveniência; nada crítico vive aqui). */
 import type { Qualidade } from "@/palco3d/qualidade";
+import { VOLUMES_MUSICA, type VolumeMusica } from "@/audio/musica";
 
 export type ModoPalco = "2d" | "3d";
 
@@ -33,6 +34,8 @@ export interface Preferencias {
   qualidade: Qualidade;
   entrada: Entrada;
   som: SomFormacao;
+  /** música de fundo */
+  musica: VolumeMusica;
 }
 
 /** Próximo item de uma lista circular (botões que alternam opções). */
@@ -42,13 +45,14 @@ export function proximo<T>(lista: readonly T[], atual: T): T {
 
 export const lerEntrada = (v: unknown): Entrada | null => (ENTRADAS.includes(v as Entrada) ? (v as Entrada) : null);
 export const lerSom = (v: unknown): SomFormacao | null => (SONS_FORMACAO.includes(v as SomFormacao) ? (v as SomFormacao) : null);
+export const lerMusica = (v: unknown): VolumeMusica | null => (VOLUMES_MUSICA.includes(v as VolumeMusica) ? (v as VolumeMusica) : null);
 
 const CHAVE = "roleta:preferencias";
 const QUALIDADES: Qualidade[] = ["auto", "leve", "normal", "alta"];
 
 /** `salvo` indica que o operador escolheu explicitamente (vale mais que a rota /3d/). */
 export function lerPreferencias(): Preferencias & { salvo: boolean } {
-  const padrao = { modo: "2d" as ModoPalco, qualidade: "auto" as Qualidade, entrada: "cadentes" as Entrada, som: "acorde" as SomFormacao, salvo: false };
+  const padrao = { modo: "2d" as ModoPalco, qualidade: "auto" as Qualidade, entrada: "cadentes" as Entrada, som: "acorde" as SomFormacao, musica: "media" as VolumeMusica, salvo: false };
   try {
     const bruto = localStorage.getItem(CHAVE);
     if (!bruto) return padrao;
@@ -60,6 +64,7 @@ export function lerPreferencias(): Preferencias & { salvo: boolean } {
       qualidade,
       entrada: lerEntrada(p.entrada) ?? "cadentes",
       som: lerSom(p.som) ?? "acorde",
+      musica: lerMusica(p.musica) ?? "media",
       salvo: true,
     };
   } catch {

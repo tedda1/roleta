@@ -58,7 +58,7 @@ export function PainelTeste({ store, estado, modo, qualidade, nivelAtivo, motivo
   const girar = useCallback(() => {
     // força e sentido aleatórios só para variar a animação; o resultado é sorteado no commit
     const w0 = 6 + Math.random() * 10;
-    void store.girar(w0, Math.random() < 0.5 ? -1 : 1);
+    void store.girar(w0, 1);
   }, [store]);
 
   const reiniciar = useCallback(async () => {

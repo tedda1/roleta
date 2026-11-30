@@ -21,7 +21,7 @@ export const NOMES_VERSAO: Record<Versao, string> = {
 };
 /** Chamada do painel "pronto" (o gesto é o mesmo: arrastar e soltar). */
 export const CHAMADAS: Record<Versao, string> = {
-  roleta: "Arraste a roleta para girar!",
+  roleta: "Arraste a roleta no sentido horário ↻",
   constelacao: "Arraste o céu para lançar a cadente!",
   orbitas: "Arraste para girar os planetas!",
   chuva: "Arraste para fazer chover estrelas!",

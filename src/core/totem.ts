@@ -329,8 +329,13 @@ export class TotemStore {
     }
   }
 
-  /** Lança a roleta. Grava o resultado ANTES de animar. w0 em rad/s; sentido +1 horário. */
-  async girar(w0: number = W0_BOTAO, sentido = 1): Promise<void> {
+  /**
+   * Lança a roleta. Grava o resultado ANTES de animar. w0 em rad/s.
+   * A roleta gira SÓ no sentido horário: `_sentido` é ignorado (mantido por compatibilidade).
+   */
+  async girar(w0: number = W0_BOTAO, _sentido = 1): Promise<void> {
+    void _sentido;
+    const sentido = 1;
     if (this.travado || this.estado.fase !== "pronto" || !this.db) return;
     const chave = this.estado.avulsa ? `avulsa#${novoId()}` : this.cpfChave;
     if (!chave) return;

@@ -58,7 +58,7 @@ export function CpfSaindo({ digitos, variante }: { digitos: string; variante: "e
   );
 }
 
-export function Painel({ store, estado, abrirAdmin, aguardandoRoleta = false, atrasoCss = true, chamada = "Arraste a roleta para girar!" }: Props) {
+export function Painel({ store, estado, abrirAdmin, aguardandoRoleta = false, atrasoCss = true, chamada = "Arraste a roleta no sentido horário ↻" }: Props) {
   const { fase } = estado;
 
   if (fase === "carregando") {

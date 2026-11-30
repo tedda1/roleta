@@ -1,6 +1,7 @@
 /**
  * Gesto da roleta (2D e 3D): agarrar e lançar com o dedo.
- * O gesto define só SENTIDO, FORÇA e DURAÇÃO do giro; o resultado já é sorteado no commit.
+ * O gesto define só FORÇA e DURAÇÃO do giro (sempre no sentido horário: arrastar para trás não
+ * move a roleta); o resultado já é sorteado no commit.
  * Abaixo do limiar de velocidade (ou pointercancel), nada é registrado.
  */
 import { anguloAtual } from "@/core/geometria";
@@ -59,7 +60,8 @@ export function ligarGesto(el: HTMLElement, store: TotemStore, obterCentro: () =
     if (d > Math.PI) d -= Math.PI * 2;
     if (d < -Math.PI) d += Math.PI * 2;
     angAnterior = a;
-    acumulado += d;
+    // catraca: a roleta só anda no sentido horário; arrastar para trás não a move
+    if (d > 0) acumulado += d;
     const theta = thetaInicio + acumulado;
     store.arrastar(theta);
     amostras.push({ t: e.timeStamp, theta });
@@ -74,11 +76,12 @@ export function ligarGesto(el: HTMLElement, store: TotemStore, obterCentro: () =
     const dt = (ultimo.t - primeiro.t) / 1000;
     const recente = e.timeStamp - ultimo.t < 80;
     const w = dt > 0.01 && recente ? (ultimo.theta - primeiro.theta) / dt : 0;
-    if (lancar && Math.abs(acumulado) >= ARRASTO_MINIMO && Math.abs(w) < LIMIAR_LANCE) {
-      // sem botão "Girar": arrastar um bom pedaço e soltar devagar também gira (no sentido do arrasto)
-      void store.girar(7, Math.sign(acumulado));
-    } else if (lancar && Math.abs(w) >= LIMIAR_LANCE) {
-      void store.girar(Math.min(16, Math.max(5, Math.abs(w))), Math.sign(w));
+    // só sentido horário (acumulado e w nunca ficam negativos por causa da catraca)
+    if (lancar && acumulado >= ARRASTO_MINIMO && w < LIMIAR_LANCE) {
+      // sem botão "Girar": arrastar um bom pedaço e soltar devagar também gira
+      void store.girar(7, 1);
+    } else if (lancar && w >= LIMIAR_LANCE) {
+      void store.girar(Math.min(16, Math.max(5, w)), 1);
     } else {
       store.soltarSemGiro();
     }

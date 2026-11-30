@@ -14,6 +14,7 @@ import { useKiosk } from "./kiosk";
 import { CpfSaindo, Painel } from "./Painel";
 import { PainelTeste } from "./PainelTeste";
 import { Celebracao } from "./Celebracao";
+import { IndicadorHorario } from "./IndicadorHorario";
 import { TEMAS, lerTema, type TemaRoleta } from "@/arte/temas";
 import { CHAMADAS, VERSOES, lerVersao, type Versao } from "@/versoes/base";
 import { ouvirSom } from "./ouvirSom";
@@ -296,6 +297,7 @@ export default function Totem({ modoInicial, demo = false }: PropsTotem) {
       >
         <div ref={celulaRef} className={s.celula} data-roleta>
           {modo === "2d" && versao === "roleta" && <Palco2D store={store} fatias={estado.fatias} fase={estado.fase} leve={leve} tema={prefs.tema} />}
+          <IndicadorHorario visivel={estado.fase === "pronto" && !aguardandoRoleta && (versao === "roleta" || versao === "orbitas" || versao === "constelacao")} />
           {versao !== "roleta" && <PalcoVersao store={store} fatias={estado.fatias} fase={estado.fase} versao={versao} leve={leve} />}
         </div>
         <div className={s.lado}>

@@ -13,6 +13,8 @@ interface Props {
   aguardandoRoleta?: boolean;
   /** 2D: o painel entra com atraso fixo de CSS (a chegada 2D é curta). */
   atrasoCss?: boolean;
+  /** texto do convite para girar (muda com a versão) */
+  chamada?: string;
 }
 
 function Visor({ digitos, ok }: { digitos: string; ok?: boolean }) {
@@ -56,7 +58,7 @@ export function CpfSaindo({ digitos, variante }: { digitos: string; variante: "e
   );
 }
 
-export function Painel({ store, estado, abrirAdmin, aguardandoRoleta = false, atrasoCss = true }: Props) {
+export function Painel({ store, estado, abrirAdmin, aguardandoRoleta = false, atrasoCss = true, chamada = "Arraste a roleta para girar!" }: Props) {
   const { fase } = estado;
 
   if (fase === "carregando") {
@@ -173,9 +175,9 @@ export function Painel({ store, estado, abrirAdmin, aguardandoRoleta = false, at
           <span className={s.maozinha} aria-hidden>
             ☝
           </span>
-          <span className={s.arrasteTexto}>Arraste a roleta para girar!</span>
+          <span className={s.arrasteTexto}>{chamada}</span>
         </div>
-        <p className={s.dica}>Encoste o dedo na roleta, arraste e solte</p>
+        <p className={s.dica}>Encoste o dedo, arraste e solte</p>
         <div className={s.rodape}>
           {!estado.avulsa && (
             <button className={s.botaoTexto} onClick={() => store.apagar()}>
@@ -202,9 +204,14 @@ export function Painel({ store, estado, abrirAdmin, aguardandoRoleta = false, at
 
   if (fase === "resultado" && estado.jogadaAtual) {
     const j = estado.jogadaAtual;
+    const foto = estado.evento?.brindes.find((b) => b.id === j.brindeId)?.foto;
     return (
       <section className={s.painel}>
         <div className={s.cartao}>
+          {foto && (
+            // eslint-disable-next-line @next/next/no-img-element -- foto local (data URL)
+            <img className={s.fotoPremio} src={foto} alt={j.brindeNome} />
+          )}
           <p className={s.kicker}>Você ganhou</p>
           <h2 className={s.premio}>{j.brindeNome}</h2>
           <p className={s.codigo}>

@@ -49,6 +49,32 @@ no 2D e no 3D. Depois do resultado, volta para a tela de CPF.
   *Automático* (joga sem parar, ótimo para ver a roleta encolher e medir desempenho), *Reiniciar brindes*,
   troca 2D/3D, modo leve e um medidor de quadros por segundo. PIN do administrador da demonstração: `1234`.
 
+## Versões do sorteio
+
+Em Administrador > **Versão do sorteio** (ou `?versao=`; na tela de teste, botão **Versão**):
+
+| Versão | Como é |
+|---|---|
+| **Roleta** (`roleta`, padrão) | A roleta 2D/3D de sempre |
+| **Constelação** (`constelacao`) | Cada brinde é uma estrela em volta da logo; uma cadente percorre a constelação, acendendo estrelas e ligações, e assenta na estrela do brinde (supernova) |
+| **Órbitas** (`orbitas`) | A logo é o sol; os brindes são planetas em órbitas inclinadas; o que para na mira do cometa (na frente) é o brinde |
+| **Chuva de estrelas** (`chuva`) | Os brindes caem como cadentes em fila; a que fica presa na rede de luz do meio é o brinde |
+| **Caça-níqueis cósmico** (`slots`) | Três rolos param em sequência, todos no brinde sorteado, na linha do prêmio |
+
+As versões são só **palcos**: leem o mesmo ângulo da roleta, que vem da máquina de estados, então
+param exatamente no brinde já sorteado e gravado. São desenhadas em canvas 2D com brilho (leves
+para qualquer PC), sobre o céu 2D. O gesto é o mesmo: arrastar e soltar.
+
+## Foto dos brindes e relatório
+
+- **Foto:** Administrador > **Brindes** > botão **+ Foto** ao lado de cada brinde. A imagem é
+  reduzida (até 640 px, WebP/JPEG) e guardada junto do evento (entra no backup). Aparece no
+  resultado quando alguém ganha aquele brinde. **Tirar foto** remove.
+- **Relatório:** Administrador > aba Evento > **Baixar relatório (planilha)**. Gera um `.xlsx`
+  (abre no Excel, LibreOffice e Google Planilhas) com três abas: **Resumo** (por brinde: inicial,
+  ajustes, saíram, estornados, restam, situação e total), **Entregas** (código de retirada, data,
+  hora, brinde, tipo e situação) e **Por hora**. **Sem CPF.**
+
 ## Qualidade do 3D
 
 O 3D tem três níveis (`src/palco3d/qualidade.ts`), escolhidos em **Administrador > Qualidade 3D**

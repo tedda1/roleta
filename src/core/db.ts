@@ -8,7 +8,7 @@
  * - O estoque nunca é gravado: é derivado de evento + jogadas + ajustes.
  */
 import { FonteU32, fracaoNaFatia, sortearPonderado, u32Cripto } from "./sorteio";
-import { Ajuste, ErroRegra, Evento, Jogada, StatusJogada, cpfJaUsado, itensSorteaveis, novoId } from "./regras";
+import { Ajuste, ErroRegra, Evento, Jogada, StatusJogada, cpfJaUsado, fotoValida, itensSorteaveis, novoId } from "./regras";
 
 export const NOME_DB = "roleta-constelacao";
 const VERSAO_DB = 1;
@@ -217,6 +217,7 @@ export function validarBackup(b: unknown): asserts b is Backup {
   for (const br of ev.brindes) {
     if (!ehTexto(br?.id) || !ehTexto(br?.nome) || !Number.isInteger(br?.quantidade) || br.quantidade < 0) throw erro("brinde inválido.");
     if (br.ativo !== undefined && typeof br.ativo !== "boolean") throw erro("brinde inválido.");
+    if (br.foto !== undefined && !fotoValida(br.foto)) throw erro("foto de brinde inválida.");
   }
   if (!Array.isArray(x.jogadas) || !Array.isArray(x.ajustes)) throw erro("listas ausentes.");
   for (const j of x.jogadas) {

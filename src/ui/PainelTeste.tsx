@@ -10,6 +10,7 @@ import type { EstadoTotem, TotemStore } from "@/core/totem";
 import { NOMES_ENTRADA, NOMES_SOM, type Entrada, type ModoPalco, type SomFormacao } from "./preferencias";
 import { ouvirSom } from "./ouvirSom";
 import { NOMES_VOLUME_MUSICA, type VolumeMusica } from "@/audio/musica";
+import { NOMES_VERSAO, type Versao } from "@/versoes/base";
 import { NOMES_QUALIDADE, type Qualidade } from "@/palco3d/qualidade";
 import s from "./PainelTeste.module.css";
 
@@ -32,9 +33,11 @@ interface Props {
   alternarSom: () => void;
   volumeMusica: VolumeMusica;
   alternarMusica: () => void;
+  versao: Versao;
+  alternarVersao: () => void;
 }
 
-export function PainelTeste({ store, estado, modo, qualidade, nivelAtivo, motivo3d, aguardandoRoleta, alternarModo, alternarQualidade, entrada, alternarEntrada, somFormacao, alternarSom, volumeMusica, alternarMusica }: Props) {
+export function PainelTeste({ store, estado, modo, qualidade, nivelAtivo, motivo3d, aguardandoRoleta, alternarModo, alternarQualidade, entrada, alternarEntrada, somFormacao, alternarSom, volumeMusica, alternarMusica, versao, alternarVersao }: Props) {
   const [aberto, setAberto] = useState(true);
   const [auto, setAuto] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -158,6 +161,9 @@ export function PainelTeste({ store, estado, modo, qualidade, nivelAtivo, motivo
         </button>
         <button className={s.botao} disabled={fase === "girando"} onClick={() => void reiniciar()}>
           Reiniciar brindes
+        </button>
+        <button className={`${s.botao} ${s.ligado}`} onClick={alternarVersao}>
+          Versão: {NOMES_VERSAO[versao]}
         </button>
         <button className={s.botao} onClick={alternarModo}>
           Ver em {modo === "3d" ? "2D" : "3D"}

@@ -25,6 +25,7 @@ import {
   ModoSorteio,
   brindeAtivo,
   calcularEstoque,
+  fotoValida,
   cpfJaUsado,
   itensSorteaveis,
   novoId,
@@ -506,6 +507,23 @@ export class TotemStore {
     await this.salvarEventoAlterado({
       ...ev,
       brindes: ev.brindes.map((b) => (b.id === id ? { ...b, nome, rotulo: rotulo || nome } : b)),
+    });
+  }
+
+  /** Põe (ou tira, com null) a foto do brinde. A foto já vem reduzida (data URL). */
+  async definirFotoBrinde(id: string, foto: string | null): Promise<void> {
+    const ev = this.eventoEditavel();
+    this.exigirBrinde(ev, id);
+    if (foto !== null && !fotoValida(foto)) throw new Error("Foto inválida ou grande demais.");
+    await this.salvarEventoAlterado({
+      ...ev,
+      brindes: ev.brindes.map((b) => {
+        if (b.id !== id) return b;
+        const novo = { ...b };
+        if (foto) novo.foto = foto;
+        else delete novo.foto;
+        return novo;
+      }),
     });
   }
 

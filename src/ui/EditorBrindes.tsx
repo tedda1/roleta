@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { reduzirFoto } from "./foto";
 import { LIMITE_BRINDES, LIMITE_NOME, LIMITE_ROTULO } from "@/core/regras";
 import { CampoTexto, TecladoTexto } from "./TecladoTexto";
 import a from "./Admin.module.css";
@@ -21,6 +22,8 @@ export interface ItemEditor {
   ativo: boolean;
   /** já saiu em alguma jogada: Remover só desativa */
   saiu: boolean;
+  /** foto do brinde (data URL), se houver */
+  foto?: string;
 }
 
 /** Cada ação devolve true quando deu certo (o editor fecha o formulário / a confirmação). */
@@ -31,6 +34,10 @@ export interface AcoesEditor {
   reativar: (id: string) => Promise<boolean>;
   mover: (id: string, direcao: -1 | 1) => Promise<boolean>;
   ajustar: (id: string, delta: number) => Promise<boolean>;
+  /** põe/tira a foto (só no evento aberto) */
+  foto?: (id: string, foto: string | null) => Promise<boolean>;
+  /** mostra um erro na tela do administrador */
+  avisar?: (mensagem: string) => void;
 }
 
 interface Props {
@@ -55,6 +62,22 @@ const MAX_QUANTIDADE = 9999;
 
 export function EditorBrindes({ itens, acoes, bloqueado, rascunho }: Props) {
   const [form, setForm] = useState<Formulario | null>(null);
+  const arquivoFoto = useRef<HTMLInputElement>(null);
+  const fotoPara = useRef<string | null>(null);
+  const escolherFoto = (id: string) => {
+    fotoPara.current = id;
+    arquivoFoto.current?.click();
+  };
+  const fotoEscolhida = async (arquivo: File | undefined) => {
+    const id = fotoPara.current;
+    fotoPara.current = null;
+    if (!arquivo || !id || !acoes.foto) return;
+    try {
+      await acoes.foto(id, await reduzirFoto(arquivo));
+    } catch (e) {
+      acoes.avisar?.(e instanceof Error ? e.message : "Não foi possível usar essa imagem.");
+    }
+  };
   const [confirmarRemocao, setConfirmarRemocao] = useState<string | null>(null);
 
   // A confirmação em dois toques expira sozinha.
@@ -160,6 +183,18 @@ export function EditorBrindes({ itens, acoes, bloqueado, rascunho }: Props) {
 
       {itens.length === 0 && <p className={a.texto}>Nenhum brinde cadastrado. Toque em “Adicionar brinde”.</p>}
 
+      {acoes.foto && (
+        <input
+          ref={arquivoFoto}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={(e) => {
+            void fotoEscolhida(e.target.files?.[0]);
+            e.target.value = "";
+          }}
+        />
+      )}
       <ol className={s.lista}>
         {itens.map((b, i) => {
           const confirmando = confirmarRemocao === b.id;
@@ -180,6 +215,26 @@ export function EditorBrindes({ itens, acoes, bloqueado, rascunho }: Props) {
                   ▼
                 </button>
               </div>
+
+              {acoes.foto && (
+                <button
+                  type="button"
+                  className={s.foto}
+                  disabled={bloqueado}
+                  onClick={() => escolherFoto(b.id)}
+                  aria-label={b.foto ? `Trocar a foto de ${b.nome}` : `Pôr foto em ${b.nome}`}
+                  title={b.foto ? "Trocar foto" : "Pôr foto"}
+                >
+                  {b.foto ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- foto local (data URL)
+                    <img src={b.foto} alt="" />
+                  ) : (
+                    <span>
+                      + Foto
+                    </span>
+                  )}
+                </button>
+              )}
 
               <div className={s.nomes}>
                 <strong className={s.nome}>{b.nome}</strong>
@@ -234,6 +289,11 @@ export function EditorBrindes({ itens, acoes, bloqueado, rascunho }: Props) {
                 >
                   Editar
                 </button>
+                {acoes.foto && b.foto && (
+                  <button type="button" className={a.mini} disabled={bloqueado} onClick={() => void acoes.foto?.(b.id, null)}>
+                    Tirar foto
+                  </button>
+                )}
                 {b.ativo ? (
                   <button
                     type="button"

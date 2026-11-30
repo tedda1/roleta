@@ -544,6 +544,12 @@ const FRAG_FITA = /* glsl */ `
     float pontas = smoothstep(0.0, 0.14, vAo) * smoothstep(1.0, 0.84, vAo);
     float a = ((nucleo + corpo + fios) * onda * (0.55 + 0.45 * vFace) + pulso * 0.9) * pontas * uOpacidade;
     vec3 cor = mix(vCor, vec3(1.0), clamp(nucleo * 0.45 + pulso * 0.5, 0.0, 0.75));
+    #ifdef NO_ALVO_HDR
+    // com bloom: menos intensidade e núcleo na própria cor; senão o bloom e o tone mapping
+    // estouram o meio da fita e todas parecem brancas
+    a = min(a * 0.9, 0.95);
+    cor = mix(vCor, vec3(1.0), clamp(nucleo * 0.12 + pulso * 0.25, 0.0, 0.3));
+    #endif
     gl_FragColor = vec4(cor * a, a);
     #ifdef COR_CORRETA
     // converte só o TOM para a saída (sRGB); a intensidade (queda do brilho) fica como foi ajustada

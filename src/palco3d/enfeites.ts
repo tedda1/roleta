@@ -97,7 +97,7 @@ const FRAG_LINHA = /* glsl */ `
     // brilho que corre pela linha, devagar, cada linha no seu tempo
     float corre = pow(max(0.0, sin(vT * 3.14159 - uTempo * 0.6 + vSemente * 6.28)), 18.0);
     float a = atravessa * pontas * (0.42 + 0.55 * corre);
-    vec3 cor = mix(vCor, vec3(1.0), 0.35 + 0.4 * corre);
+    vec3 cor = mix(vCor, vec3(1.0), 0.1 + 0.35 * corre);
     gl_FragColor = vec4(cor * a, 1.0);
     ${SAIDA}
   }
@@ -181,7 +181,8 @@ const FRAG_NO = /* glsl */ `
     float raios = exp(-abs(p.x) * 90.0) * exp(-p.y * p.y * 22.0) + exp(-abs(p.y) * 90.0) * exp(-p.x * p.x * 22.0);
     float a = (nucleo * 1.3 + halo + raios * 0.5 * vBrilho) * (0.55 + 0.45 * vBrilho);
     a *= smoothstep(0.25, 0.2, d2); // sem borda quadrada
-    gl_FragColor = vec4(mix(vCor, vec3(1.0), min(1.0, nucleo * 0.8)) * a, 1.0);
+    // núcleo branco pequeno; halo e raios na cor da estrela
+    gl_FragColor = vec4(mix(vCor, vec3(1.0), min(0.85, nucleo * 0.9)) * a, 1.0);
     ${SAIDA}
   }
 `;

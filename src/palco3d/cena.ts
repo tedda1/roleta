@@ -119,7 +119,7 @@ const EIXO_Y = new Vector3(0, 1, 0);
 const FASES_COM_ROLETA: ReadonlySet<Fase> = new Set<Fase>(["pronto", "girando", "resultado"]);
 const COR_FUNDO = "#0a2248";
 // bloom do nível alto: força, raio e limiar de luminância (cena em espaço linear)
-const BLOOM_FORCA = 0.55;
+const BLOOM_FORCA = 0.45;
 const BLOOM_RAIO = 0.45;
 const BLOOM_LIMIAR = 0.72;
 const DUR_SAIDA = 0.8; // s
@@ -537,19 +537,22 @@ const FRAG_FITA = /* glsl */ `
     // fita de seda: núcleo fino e quente, corpo suave, fios finos ao longo e pulsos de luz que
     // correm por ela; mais clara onde a fita "vira" de frente (vFace), mais fina de lado
     float b = 1.0 - abs(vLado);
-    float nucleo = pow(b, 16.0) * 1.25;
-    float corpo = pow(b, 2.4) * 0.3 + pow(b, 6.0) * 0.25;
+    float nucleo = pow(b, 16.0) * 0.9;
+    float corpo = pow(b, 2.4) * 0.34 + pow(b, 6.0) * 0.28;
     float fios = (0.5 + 0.5 * cos(vLado * 22.0 + vAo * 30.0)) * pow(b, 1.4) * 0.16 * vFace;
     float onda = 0.72 + 0.28 * sin(vAo * 14.0 - uTempo * 1.1);
     float pulso = pow(max(0.0, sin(vAo * 7.0 - uTempo * 0.8)), 30.0) * pow(b, 3.0);
     float pontas = smoothstep(0.0, 0.14, vAo) * smoothstep(1.0, 0.84, vAo);
     float a = ((nucleo + corpo + fios) * onda * (0.55 + 0.45 * vFace) + pulso * 0.9) * pontas * uOpacidade;
-    vec3 cor = mix(vCor, vec3(1.0), clamp(nucleo * 0.45 + pulso * 0.5, 0.0, 0.75));
+    // cor mais saturada que a da paleta (o brilho aditivo sobre o céu claro tende ao branco)
+    vec3 sat = clamp(mix(vec3(dot(vCor, vec3(0.2126, 0.7152, 0.0722))), vCor, 1.5), 0.0, 1.0);
+    // o núcleo fica na própria cor (só um toque de branco); intensidade com teto, para o meio da
+    // fita não estourar em branco (com bloom, ainda um pouco menos)
+    vec3 cor = mix(sat, vec3(1.0), clamp(nucleo * 0.08 + pulso * 0.2, 0.0, 0.22));
+    a = min(a * 0.85, 0.78);
     #ifdef NO_ALVO_HDR
-    // com bloom: menos intensidade e núcleo na própria cor; senão o bloom e o tone mapping
-    // estouram o meio da fita e todas parecem brancas
-    a = min(a * 0.9, 0.95);
-    cor = mix(vCor, vec3(1.0), clamp(nucleo * 0.12 + pulso * 0.25, 0.0, 0.3));
+    a = min(a * 0.9, 0.85);
+    cor = mix(sat, vec3(1.0), clamp(nucleo * 0.06 + pulso * 0.18, 0.0, 0.2));
     #endif
     gl_FragColor = vec4(cor * a, a);
     #ifdef COR_CORRETA
@@ -1861,9 +1864,9 @@ export class Cena {
     const c = new Color();
     const coresNos: Color[] = [];
     for (let i = 0; i < n; i++) {
-      c.set(LUZES[i % LUZES.length]).lerp(new Color("#ffffff"), 0.45);
+      c.set(LUZES[i % LUZES.length]).lerp(new Color("#ffffff"), 0.12);
       cor.set([c.r, c.g, c.b], i * 3);
-      coresNos.push(c.clone().lerp(new Color("#a9bbea"), 0.5));
+      coresNos.push(c.clone().lerp(new Color("#a9bbea"), 0.2));
     }
     const linhas = criarLinhasConstelacao(vertices, coresNos, segmentos, this.uniformesComuns);
     grupo.add(linhas);

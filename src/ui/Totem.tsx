@@ -14,6 +14,7 @@ import { useKiosk } from "./kiosk";
 import { CpfSaindo, Painel } from "./Painel";
 import { PainelTeste } from "./PainelTeste";
 import { Celebracao } from "./Celebracao";
+import { TEMAS, lerTema, type TemaRoleta } from "@/arte/temas";
 import { CHAMADAS, VERSOES, lerVersao, type Versao } from "@/versoes/base";
 import { ouvirSom } from "./ouvirSom";
 import { ENTRADAS, Entrada, ModoPalco, Preferencias, SONS_FORMACAO, SomFormacao, lerEntrada, lerMusica, lerPreferencias, lerSom, proximo, salvarPreferencias } from "./preferencias";
@@ -49,7 +50,7 @@ interface PropsTotem {
 export default function Totem({ modoInicial, demo = false }: PropsTotem) {
   const [store] = useState(() => new TotemStore(undefined, demo ? OPCOES_DEMO : {}));
   const estado = useSyncExternalStore(store.assinar, store.getEstado, store.getEstado);
-  const [prefs, setPrefs] = useState<Preferencias>({ modo: modoInicial ?? "2d", qualidade: "auto", entrada: "cadentes", som: "acorde", musica: "media", versao: "roleta" });
+  const [prefs, setPrefs] = useState<Preferencias>({ modo: modoInicial ?? "2d", qualidade: "auto", entrada: "cadentes", som: "acorde", musica: "media", versao: "roleta", tema: "constelacao" });
   const leve = prefs.qualidade === "leve";
   // nível efetivo da cena 3D (o avaliador de desempenho pode rebaixar durante o uso)
   const [nivelAtivo, setNivelAtivo] = useState<string | null>(null);
@@ -68,7 +69,7 @@ export default function Totem({ modoInicial, demo = false }: PropsTotem) {
   useEffect(() => {
     // A tela de teste não lê nem grava as preferências do totem real.
     const p = demo
-      ? { modo: modoInicial ?? "3d", qualidade: "auto" as Qualidade, entrada: "cadentes" as Entrada, som: "acorde" as SomFormacao, musica: "media" as VolumeMusica, versao: "roleta" as Versao, salvo: false }
+      ? { modo: modoInicial ?? "3d", qualidade: "auto" as Qualidade, entrada: "cadentes" as Entrada, som: "acorde" as SomFormacao, musica: "media" as VolumeMusica, versao: "roleta" as Versao, tema: "constelacao" as TemaRoleta, salvo: false }
       : lerPreferencias();
     const q = new URLSearchParams(location.search);
     const modoUrl = q.get("modo");
@@ -80,6 +81,7 @@ export default function Totem({ modoInicial, demo = false }: PropsTotem) {
       som: lerSom(q.get("som")) ?? p.som,
       musica: lerMusica(q.get("musica")) ?? p.musica,
       versao: lerVersao(q.get("versao")) ?? p.versao,
+      tema: lerTema(q.get("tema")) ?? p.tema,
       qualidade: q.get("leve") === "1" ? "leve" : QUALIDADES_URL.includes(q.get("qualidade") as Qualidade) ? (q.get("qualidade") as Qualidade) : p.qualidade,
     });
     void store.iniciar().then(async () => {
@@ -286,14 +288,14 @@ export default function Totem({ modoInicial, demo = false }: PropsTotem) {
       {modo === "2d" && <CeuFundo leve={leve} />}
       {modo === "3d" && (
         <GuardaPalco aoFalhar={falhou3d}>
-          <Palco3D store={store} fatias={estado.fatias} fase={estado.fase} qualidade={prefs.qualidade} entrada={prefs.entrada} celulaRef={celulaRef} aoFalhar={falhou3d} />
+          <Palco3D store={store} fatias={estado.fatias} fase={estado.fase} qualidade={prefs.qualidade} entrada={prefs.entrada} tema={prefs.tema} celulaRef={celulaRef} aoFalhar={falhou3d} />
         </GuardaPalco>
       )}
       <main
         className={`${s.totem} ${modo === "3d" ? s.modo3d : ""} ${comRoleta ? "" : s.semRoleta} ${aguardandoRoleta ? s.aguardando : ""} ${estado.fase === "resultado" ? s.celebrando : ""}`}
       >
         <div ref={celulaRef} className={s.celula} data-roleta>
-          {modo === "2d" && versao === "roleta" && <Palco2D store={store} fatias={estado.fatias} fase={estado.fase} leve={leve} />}
+          {modo === "2d" && versao === "roleta" && <Palco2D store={store} fatias={estado.fatias} fase={estado.fase} leve={leve} tema={prefs.tema} />}
           {versao !== "roleta" && <PalcoVersao store={store} fatias={estado.fatias} fase={estado.fase} versao={versao} leve={leve} />}
         </div>
         <div className={s.lado}>
@@ -326,6 +328,8 @@ export default function Totem({ modoInicial, demo = false }: PropsTotem) {
           somFormacao={prefs.som}
           volumeMusica={prefs.musica}
           versao={versao}
+          tema={prefs.tema}
+          alternarTema={() => mudarPrefs({ ...prefs, tema: proximo(TEMAS, prefs.tema) })}
           alternarVersao={() => mudarPrefs({ ...prefs, versao: proximo(VERSOES, prefs.versao) })}
           alternarMusica={() => mudarPrefs({ ...prefs, musica: proximo(VOLUMES_MUSICA, prefs.musica) })}
           alternarSom={() => {

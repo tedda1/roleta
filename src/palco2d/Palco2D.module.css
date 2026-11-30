@@ -70,7 +70,7 @@
   position: absolute;
   inset: -12%;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(105, 150, 255, 0.32), rgba(56, 198, 255, 0.1) 60%, transparent 100%);
+  background: var(--halo, radial-gradient(closest-side, rgba(105, 150, 255, 0.32), rgba(56, 198, 255, 0.1) 60%, transparent 100%));
   pointer-events: none;
 }
 
@@ -114,19 +114,7 @@
   position: absolute;
   inset: -2.4%;
   border-radius: 50%;
-  background: conic-gradient(
-    from 210deg,
-    #f4f7ff,
-    #8fa3d0 12%,
-    #4c5262 22%,
-    #c9d6ff 33%,
-    #6982b0 45%,
-    #f4f7ff 55%,
-    #374254 68%,
-    #a9bbea 80%,
-    #616d85 90%,
-    #f4f7ff
-  );
+  background: var(--aro);
   -webkit-mask: radial-gradient(closest-side, transparent 95.3%, #000 95.6%);
   mask: radial-gradient(closest-side, transparent 95.3%, #000 95.6%);
   transform: translateZ(2px);
@@ -210,7 +198,7 @@
 .cristal {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, #ffffff 0%, #c8ecff 30%, #6982b0 75%, #374254 100%);
+  background: var(--cristal);
   clip-path: polygon(50% 100%, 0% 28%, 22% 0%, 78% 0%, 100% 28%);
   transform: translateZ(8px);
 }

@@ -2,6 +2,7 @@
 import type { Qualidade } from "@/palco3d/qualidade";
 import { VOLUMES_MUSICA, type VolumeMusica } from "@/audio/musica";
 import { lerVersao, type Versao } from "@/versoes/base";
+import { lerTema, type TemaRoleta } from "@/arte/temas";
 
 export type ModoPalco = "2d" | "3d";
 
@@ -39,6 +40,8 @@ export interface Preferencias {
   musica: VolumeMusica;
   /** versão do sorteio: roleta (2D/3D) ou um dos palcos alternativos */
   versao: Versao;
+  /** design da roleta redonda */
+  tema: TemaRoleta;
 }
 
 /** Próximo item de uma lista circular (botões que alternam opções). */
@@ -55,7 +58,7 @@ const QUALIDADES: Qualidade[] = ["auto", "leve", "normal", "alta"];
 
 /** `salvo` indica que o operador escolheu explicitamente (vale mais que a rota /3d/). */
 export function lerPreferencias(): Preferencias & { salvo: boolean } {
-  const padrao = { modo: "2d" as ModoPalco, qualidade: "auto" as Qualidade, entrada: "cadentes" as Entrada, som: "acorde" as SomFormacao, musica: "media" as VolumeMusica, versao: "roleta" as Versao, salvo: false };
+  const padrao = { modo: "2d" as ModoPalco, qualidade: "auto" as Qualidade, entrada: "cadentes" as Entrada, som: "acorde" as SomFormacao, musica: "media" as VolumeMusica, versao: "roleta" as Versao, tema: "constelacao" as TemaRoleta, salvo: false };
   try {
     const bruto = localStorage.getItem(CHAVE);
     if (!bruto) return padrao;
@@ -69,6 +72,7 @@ export function lerPreferencias(): Preferencias & { salvo: boolean } {
       som: lerSom(p.som) ?? "acorde",
       musica: lerMusica(p.musica) ?? "media",
       versao: lerVersao(p.versao) ?? "roleta",
+      tema: lerTema(p.tema) ?? "constelacao",
       salvo: true,
     };
   } catch {

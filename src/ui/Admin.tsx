@@ -26,6 +26,7 @@ import { ENTRADAS, NOMES_ENTRADA, NOMES_SOM, SONS_FORMACAO, proximo, type Prefer
 import { ouvirSom } from "./ouvirSom";
 import { NOMES_VOLUME_MUSICA, VOLUMES_MUSICA } from "@/audio/musica";
 import { NOMES_VERSAO, VERSOES } from "@/versoes/base";
+import { NOMES_TEMA, TEMAS } from "@/arte/temas";
 import { Teclado } from "./Teclado";
 import { CampoTexto, TecladoTexto } from "./TecladoTexto";
 import s from "./Admin.module.css";
@@ -241,7 +242,10 @@ export function Admin({ store, estado, prefs, mudarPrefs, motivo3d, fechar }: Pr
 
   const preferencias = (
     <>
-      <button className={`${s.botao} ${s.primario}`} onClick={() => mudarPrefs({ ...prefs, versao: proximo(VERSOES, prefs.versao) })}>
+      <button className={`${s.botao} ${s.primario}`} onClick={() => mudarPrefs({ ...prefs, tema: proximo(TEMAS, prefs.tema) })}>
+        Design da roleta: {NOMES_TEMA[prefs.tema]}
+      </button>
+      <button className={s.botao} onClick={() => mudarPrefs({ ...prefs, versao: proximo(VERSOES, prefs.versao) })}>
         Versão do sorteio: {NOMES_VERSAO[prefs.versao]}
       </button>
       <button className={s.botao} onClick={() => mudarPrefs({ ...prefs, modo: prefs.modo === "2d" ? "3d" : "2d" })}>

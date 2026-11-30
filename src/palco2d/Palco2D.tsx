@@ -7,6 +7,8 @@ import { useEffect, useRef, useState } from "react";
 import { desenharFace } from "@/arte/face";
 import { Fatia, anguloAtual, fatiaSobPonteiro } from "@/core/geometria";
 import type { Fase, TotemStore } from "@/core/totem";
+import { ESTILOS, type TemaRoleta } from "@/arte/temas";
+import type { CSSProperties } from "react";
 import s from "./Palco2D.module.css";
 
 interface Props {
@@ -14,9 +16,10 @@ interface Props {
   fatias: Fatia[];
   fase: Fase;
   leve: boolean;
+  tema?: TemaRoleta;
 }
 
-export default function Palco2D({ store, fatias, fase, leve }: Props) {
+export default function Palco2D({ store, fatias, fase, leve, tema = "constelacao" }: Props) {
   const raizRef = useRef<HTMLDivElement>(null);
   const faceRef = useRef<HTMLCanvasElement>(null);
   const ponteiroRef = useRef<HTMLDivElement>(null);
@@ -48,7 +51,7 @@ export default function Palco2D({ store, fatias, fase, leve }: Props) {
     if (!raiz || !face) return;
     const desenhar = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, leve ? 1 : 1.5);
-      desenharFace(face, fatias, Math.min(1400, raiz.clientWidth * dpr));
+      desenharFace(face, fatias, Math.min(1400, raiz.clientWidth * dpr), tema);
     };
     desenhar();
     const ro = new ResizeObserver(desenhar);
@@ -59,7 +62,7 @@ export default function Palco2D({ store, fatias, fase, leve }: Props) {
       vivo = false;
       ro.disconnect();
     };
-  }, [fatias, leve]);
+  }, [fatias, leve, tema]);
 
   // Laço de animação.
   useEffect(() => {
@@ -112,7 +115,12 @@ export default function Palco2D({ store, fatias, fase, leve }: Props) {
   ].join(" ");
 
   return (
-    <div ref={raizRef} className={classe} aria-hidden>
+    <div
+      ref={raizRef}
+      className={classe}
+      aria-hidden
+      style={{ "--aro": ESTILOS[tema].aro2d, "--cristal": ESTILOS[tema].ponteiro2d, "--halo": ESTILOS[tema].halo2d } as CSSProperties}
+    >
       <div className={s.halo} />
       <div className={s.sombra} />
       <div className={s.inclinado}>

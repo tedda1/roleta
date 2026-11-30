@@ -6,6 +6,8 @@
  */
 import type { Fatia } from "@/core/geometria";
 import { BASES_FATIA, LUZES, PALETA, familiaCanvasTitulo } from "./paleta";
+import { desenharFaceTema } from "./faceTemas";
+import type { TemaRoleta } from "./temas";
 
 const MEIO_PI = Math.PI / 2;
 
@@ -54,7 +56,7 @@ function ajustarTexto(ctx: CanvasRenderingContext2D, texto: string, larguraMax: 
   return { texto: s, tamanho: t };
 }
 
-export function desenharFace(canvas: HTMLCanvasElement, fatias: readonly Fatia[], tamanhoPx: number): void {
+export function desenharFace(canvas: HTMLCanvasElement, fatias: readonly Fatia[], tamanhoPx: number, tema: TemaRoleta = "constelacao"): void {
   const lado = Math.max(64, Math.round(tamanhoPx));
   if (canvas.width !== lado || canvas.height !== lado) {
     canvas.width = lado;
@@ -69,6 +71,12 @@ export function desenharFace(canvas: HTMLCanvasElement, fatias: readonly Fatia[]
   ctx.clearRect(0, 0, lado, lado);
   ctx.save();
   ctx.translate(c, c);
+
+  if (tema !== "constelacao") {
+    desenharFaceTema(ctx, tema, fatias, R, familia);
+    ctx.restore();
+    return;
+  }
 
   // disco de fundo
   ctx.fillStyle = PALETA.meiaNoite;

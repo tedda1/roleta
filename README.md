@@ -49,6 +49,21 @@ no 2D e no 3D. Depois do resultado, volta para a tela de CPF.
   *Automático* (joga sem parar, ótimo para ver a roleta encolher e medir desempenho), *Reiniciar brindes*,
   troca 2D/3D, modo leve e um medidor de quadros por segundo. PIN do administrador da demonstração: `1234`.
 
+## Design da roleta
+
+A mesma roleta redonda, com outra aparência (face, aro, pinos e ponteiro, no 2D e no 3D).
+Escolha em Administrador > **Design da roleta** (ou `?tema=`; na tela de teste, botão **Design**):
+
+| Design | Como é |
+|---|---|
+| **Constelação** (`constelacao`, padrão) | O original: azuis da paleta, estrelas no aro, fitas de luz |
+| **Neon** (`neon`) | Fundo quase preto, cada fatia contornada por um tubo de neon na cor da logo, nomes brilhando |
+| **Gala dourada** (`ouro`) | Fatias alternando ouro e azul profundo (pérola quando o número é ímpar), divisórias e losangos dourados, aro de ouro e pinos de pérola |
+| **Show de cores** (`show`) | Fatias cheias nas cores da logo, brilho de vidro, divisórias brancas, lâmpadas no aro e aro cromado |
+| **Galáxia** (`galaxia`) | Cada fatia uma nebulosa (roxo, azul, verde-água) com estrelas, aro iridescente |
+
+Código: `src/arte/temas.ts` (estilos de aro/ponteiro/metais) e `src/arte/faceTemas.ts` (faces).
+
 ## Versões do sorteio
 
 Em Administrador > **Versão do sorteio** (ou `?versao=`; na tela de teste, botão **Versão**):

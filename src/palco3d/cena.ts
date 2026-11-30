@@ -104,6 +104,7 @@ import { PERFIS, type NivelQualidade, type PerfilQualidade } from "./qualidade";
 import { NORMAL_BANDA, criarCeu, type Ceu } from "./ceu";
 import { Meteoros, criarLinhasConstelacao, materialNos } from "./enfeites";
 import { desenharFace } from "@/arte/face";
+import { ESTILOS, type TemaRoleta } from "@/arte/temas";
 import { LUZES, familiaCanvasTitulo } from "@/arte/paleta";
 import { Fatia, TAU, anguloAtual, fatiaSobPonteiro, modPositivo } from "@/core/geometria";
 import type { Fase, TotemStore } from "@/core/totem";
@@ -281,6 +282,8 @@ export interface OpcoesCena {
   aoFalhar: (motivo: string) => void;
   /** animação de chegada da roleta; ausente = "cadentes" */
   entrada?: EntradaCena;
+  /** design da roleta (face, metal, pinos); ausente = "constelacao" */
+  tema?: TemaRoleta;
 }
 
 /** Cor da logo em espaço de trabalho (linear); tons muito escuros sobem de luminosidade (sRGB HSL). */
@@ -1506,9 +1509,10 @@ export class Cena {
     this.face.position.z = 0.001;
     this.disco.add(this.face);
 
-    const metal = new MeshMatcapMaterial({ matcap: matcap("#8fa3d0", "#ffffff", "#1c2134", this.perfil.ladoMatcap) });
-    const ouro = new MeshMatcapMaterial({ matcap: matcap("#ffcf6b", "#fffbe8", "#7a4a12", this.perfil.ladoMatcap) });
-    const azulEscuro = new MeshMatcapMaterial({ matcap: matcap("#22345f", "#6982b0", "#050a1a", this.perfil.ladoMatcap) });
+    const estilo = ESTILOS[opcoes.tema ?? "constelacao"];
+    const metal = new MeshMatcapMaterial({ matcap: matcap(...estilo.metal3d, this.perfil.ladoMatcap) });
+    const ouro = new MeshMatcapMaterial({ matcap: matcap(...estilo.pino3d, this.perfil.ladoMatcap) });
+    const azulEscuro = new MeshMatcapMaterial({ matcap: matcap(...estilo.lateral3d, this.perfil.ladoMatcap) });
     this.descartaveis.push(metal, ouro, azulEscuro);
 
     this.lateral = new Mesh(new CylinderGeometry(R, R * 0.97, 0.14, 96, 1, true), azulEscuro);
@@ -2388,7 +2392,7 @@ export class Cena {
   // ---------- internos ----------
   private redesenharFace = () => {
     const ladoAntes = this.canvasFace.width;
-    desenharFace(this.canvasFace, this.fatias, this.perfil.ladoFace);
+    desenharFace(this.canvasFace, this.fatias, this.perfil.ladoFace, this.opcoes.tema ?? "constelacao");
     // se o tamanho mudou, a textura já alocada na GPU precisa ser recriada (senão fica vazia)
     if (this.canvasFace.width !== ladoAntes) this.texturaFace.dispose();
     this.texturaFace.needsUpdate = true;

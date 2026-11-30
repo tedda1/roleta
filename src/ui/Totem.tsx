@@ -13,6 +13,7 @@ import { ligarGesto } from "./gesto";
 import { useKiosk } from "./kiosk";
 import { CpfSaindo, Painel } from "./Painel";
 import { PainelTeste } from "./PainelTeste";
+import { Celebracao } from "./Celebracao";
 import { CHAMADAS, VERSOES, lerVersao, type Versao } from "@/versoes/base";
 import { ouvirSom } from "./ouvirSom";
 import { ENTRADAS, Entrada, ModoPalco, Preferencias, SONS_FORMACAO, SomFormacao, lerEntrada, lerMusica, lerPreferencias, lerSom, proximo, salvarPreferencias } from "./preferencias";
@@ -93,10 +94,12 @@ export default function Totem({ modoInicial, demo = false }: PropsTotem) {
   }, [estado.evento?.som]);
   useEffect(() => store.aoTique(() => som.tique()), [store]);
   useEffect(() => {
-    if (estado.fase === "resultado" && !estado.retomada) {
-      som.vitoria();
-      musica.abaixar(0.35, 2.4);
-    }
+    if (estado.fase !== "resultado" || estado.retomada) return;
+    som.vitoria();
+    // a tela de comemoração entra em ~0,9 s: a fanfarra começa com ela e a música de fundo abaixa
+    musica.abaixar(0.15, 8.5);
+    const t = setTimeout(() => som.festa(), 900);
+    return () => clearTimeout(t);
   }, [estado.fase, estado.retomada]);
 
   // Música de fundo: liga assim que o áudio estiver liberado (no totem o Chrome abre com
@@ -287,7 +290,7 @@ export default function Totem({ modoInicial, demo = false }: PropsTotem) {
         </GuardaPalco>
       )}
       <main
-        className={`${s.totem} ${modo === "3d" ? s.modo3d : ""} ${comRoleta ? "" : s.semRoleta} ${aguardandoRoleta ? s.aguardando : ""}`}
+        className={`${s.totem} ${modo === "3d" ? s.modo3d : ""} ${comRoleta ? "" : s.semRoleta} ${aguardandoRoleta ? s.aguardando : ""} ${estado.fase === "resultado" ? s.celebrando : ""}`}
       >
         <div ref={celulaRef} className={s.celula} data-roleta>
           {modo === "2d" && versao === "roleta" && <Palco2D store={store} fatias={estado.fatias} fase={estado.fase} leve={leve} />}
@@ -305,6 +308,7 @@ export default function Totem({ modoInicial, demo = false }: PropsTotem) {
           />
         </div>
       </main>
+      {estado.fase === "resultado" && estado.jogadaAtual && <Celebracao store={store} estado={estado} leve={leve} />}
       {cpfSaindo && <CpfSaindo digitos={cpfSaindo} variante={modo === "3d" ? "estrela" : "descolar"} />}
       {aguardandoRoleta && <p className={s.dicaPular}>Toque na tela para pular</p>}
       <div className={s.cantoAdmin} onPointerDown={toqueCanto} aria-hidden />

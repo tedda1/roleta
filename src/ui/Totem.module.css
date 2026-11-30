@@ -91,3 +91,8 @@
   z-index: 40;
   touch-action: none;
 }
+
+/* Resultado: a comemoração em tela cheia substitui o painel do lado da roleta */
+.celebrando .lado {
+  visibility: hidden;
+}

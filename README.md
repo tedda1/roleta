@@ -65,6 +65,15 @@ As versões são só **palcos**: leem o mesmo ângulo da roleta, que vem da máq
 param exatamente no brinde já sorteado e gravado. São desenhadas em canvas 2D com brilho (leves
 para qualquer PC), sobre o céu 2D. O gesto é o mesmo: arrastar e soltar.
 
+## Comemoração do resultado
+
+Quando a roleta (ou a versão escolhida) para, cerca de 1 s depois entra uma **tela de comemoração
+em tela cheia** (`src/ui/Celebracao.tsx`): chuva de confetes nas cores da logo, com dois "canhões"
+nos cantos; a **foto do brinde** grande com raios de luz girando atrás (sem foto, aparece o
+medalhão com a logo); o nome do brinde e o **código de retirada**; e uma **fanfarra** sintetizada
+de ~7 s (a música de fundo abaixa enquanto isso). O painel do lado da roleta some no resultado.
+**Concluir** volta para o CPF (ou volta sozinho em 12 s).
+
 ## Foto dos brindes e relatório
 
 - **Foto:** Administrador > **Brindes** > botão **+ Foto** ao lado de cada brinde. A imagem é

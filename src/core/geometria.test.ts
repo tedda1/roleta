@@ -47,8 +47,8 @@ describe("planejarGiro (propriedade)", () => {
       expect(fatiaSobPonteiro(fatias, plano.thetaFinal)).toBe(indice);
       expect(Math.sign(plano.thetaFinal - plano.theta0)).toBe(sentido);
       expect(Math.abs(plano.thetaFinal - plano.theta0)).toBeGreaterThanOrEqual(3 * TAU);
-      expect(plano.T).toBeGreaterThanOrEqual(4);
-      expect(plano.T).toBeLessThanOrEqual(7.5);
+      expect(plano.T).toBeGreaterThanOrEqual(7);
+      expect(plano.T).toBeLessThanOrEqual(11);
       expect(anguloNoGiro(plano, plano.T)).toBe(plano.thetaFinal);
       expect(anguloNoGiro(plano, plano.T + 5)).toBe(plano.thetaFinal);
       expect(anguloNoGiro(plano, -1)).toBe(plano.theta0);

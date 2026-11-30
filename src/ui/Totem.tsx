@@ -310,7 +310,6 @@ export default function Totem({ modoInicial, demo = false }: PropsTotem) {
       </main>
       {estado.fase === "resultado" && estado.jogadaAtual && <Celebracao store={store} estado={estado} leve={leve} />}
       {cpfSaindo && <CpfSaindo digitos={cpfSaindo} variante={modo === "3d" ? "estrela" : "descolar"} />}
-      {aguardandoRoleta && <p className={s.dicaPular}>Toque na tela para pular</p>}
       <div className={s.cantoAdmin} onPointerDown={toqueCanto} aria-hidden />
       {demo && (
         <PainelTeste

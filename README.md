@@ -33,11 +33,11 @@ Quando o CPF é confirmado:
     As constelações têm linhas finas e suaves (com um brilho que corre por elas) e estrelas com
     raios em cruz; as fitas coloridas são faixas de seda com núcleo, fios e pulsos de luz; e de vez
     em quando uma **estrela cadente** cruza o fundo (`src/palco3d/enfeites.ts`).
-  - **Toque na tela para pular.**
+  - A animação de entrada **sempre vai até o fim** (tocar na tela não pula).
 - **2D:** o cartão "descola" da tela e a roleta "levanta" em perspectiva via CSS (~1,3 s).
 
 **Girar:** não há botão — o participante **arrasta a roleta com o dedo** e solta (um lance rápido ou
-um arrasto de ~1/10 de volta). Ao parar, a **fatia vencedora acende**, o ponteiro pulsa e uma
+um arrasto de ~1/10 de volta). O giro dura de **7 a 11 s** (≈8,5 s), conforme a força do lance. Ao parar, a **fatia vencedora acende**, o ponteiro pulsa e uma
 explosão de estrelas cadentes nas cores da logo sai do ponteiro. O **centro da roleta é a logo da empresa** num medalhão claro (`public/marca/logo-oncologygroup.webp`),
 no 2D e no 3D. Depois do resultado, volta para a tela de CPF.
 

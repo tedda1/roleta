@@ -60,22 +60,6 @@
   pointer-events: none;
 }
 
-.dicaPular {
-  position: fixed;
-  left: 50%;
-  bottom: max(4vmin, 20px);
-  transform: translateX(-50%);
-  z-index: 6;
-  margin: 0;
-  padding: 8px 18px;
-  border-radius: 999px;
-  background: rgba(5, 13, 36, 0.55);
-  color: rgba(219, 228, 255, 0.85);
-  font-family: var(--fonte-texto);
-  font-size: clamp(14px, 1.9vmin, 19px);
-  pointer-events: none;
-  animation: aparecerDica 600ms ease 1.6s both;
-}
 
 @keyframes aparecerDica {
   from { opacity: 0; }

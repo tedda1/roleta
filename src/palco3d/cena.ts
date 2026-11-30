@@ -45,7 +45,7 @@
  *  4. TRANSFORMAÇÃO: supernova curta (flash + onda de choque no plano do disco); a face se
  *     revela de dentro para fora com borda luminosa, um arco de luz percorre o aro, os pinos
  *     surgem como pequenas estrelas, o cubo nasce onde a estrela parou e o ponteiro cai.
- * Tocar a tela durante a chegada pula para o pouso (~0,75 s, igual nas duas entradas: a viagem
+ * Tocar a tela NÃO pula a chegada. (Se o giro começar no meio dela, acelerarChegada termina rápido: a viagem
  * se apaga onde está, a câmera sai da perseguição em tempo real, o roteiro salta para o fim da
  * espiral/pouso e a formação segue). No instante em que a roleta se forma
  * (flash) a cena dispara `roleta:formou` (uma vez por chegada animada; a interface toca o som).
@@ -123,7 +123,6 @@ const BLOOM_RAIO = 0.45;
 const BLOOM_LIMIAR = 0.72;
 const DUR_SAIDA = 0.8; // s
 const DUR_APRESSADA = 0.45; // s que sobram da chegada quando o giro começa no meio dela
-const DUR_PULO = 0.75; // s que sobram da chegada depois de um toque na tela
 /** No pulo: s reais em que a viagem se apaga onde está (no máximo 30% do que sobra). */
 const DUR_APAGAR_PULO = 0.18;
 /** Ponto do roteiro para onde o pulo salta: a estrela já está a ~0,2 u do pouso. */
@@ -132,7 +131,6 @@ const T_RETOMA = 6.4;
 const K_SAIDA_PERSEG = 7.5;
 /** ... e a pose de perseguição freia por exp(-dt·K) em vez de parar de uma vez. */
 const K_FREIO_PERSEG = 6;
-const IGNORA_TOQUE_MS = 300; // o toque que confirmou o CPF não pode pular a chegada
 const EVENTO_CHEGADA = "roleta:chegada-concluida";
 const EVENTO_FORMOU = "roleta:formou";
 /** viagem animada começou (detail: segundos até a roleta se formar) */
@@ -2432,12 +2430,10 @@ export class Cena {
     this.parallax.ay = (e.clientY / window.innerHeight - 0.5) * 2;
   };
 
-  /** Tocar a tela durante a chegada acelera o resto; fora dela, tocar o céu solta faíscas. */
+  /** Fora da chegada, tocar o céu solta faíscas (durante a chegada o toque é ignorado). */
   private tocarFundo = (e: PointerEvent) => {
-    if (this.modoRevelacao === "chegando") {
-      if (performance.now() - this.inicioChegada > IGNORA_TOQUE_MS) this.acelerarChegada(DUR_PULO);
-      return;
-    }
+    // durante a chegada o toque NÃO pula a animação (ela sempre vai até o fim)
+    if (this.modoRevelacao === "chegando") return;
     const alvo = e.target as HTMLElement | null;
     if (alvo?.closest("section, button, aside, [data-roleta], [data-ui], [role=dialog]")) return;
     const v = new Vector3((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1, 0.5);

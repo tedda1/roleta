@@ -4,7 +4,7 @@
   pointer-events: none;
   z-index: 3;
   opacity: 0;
-  transition: opacity 400ms ease;
+  transition: opacity 600ms ease;
 }
 
 .visivel {
@@ -19,63 +19,37 @@
   overflow: visible;
 }
 
-.trilho {
+.traco {
   fill: none;
-  stroke: rgba(255, 210, 63, 0.18);
-  stroke-width: 3.2;
+  stroke-width: 0.45;
   stroke-linecap: round;
 }
 
-.arco {
+.seta path {
   fill: none;
-  stroke-width: 1.6;
+  stroke: #fff3c4;
+  stroke-width: 0.55;
   stroke-linecap: round;
-  stroke-dasharray: 3 3;
-  animation: corre 900ms linear infinite;
-  filter: drop-shadow(0 0 1.2px rgba(255, 210, 63, 0.9));
-}
-
-@keyframes corre {
-  to { stroke-dashoffset: -6; }
-}
-
-.ponta {
-  fill: #ffd23f;
-  filter: drop-shadow(0 0 1.5px rgba(255, 210, 63, 0.9));
-  animation: pulsa 1.2s ease-in-out infinite;
-  transform-origin: center;
-  transform-box: fill-box;
-}
-
-@keyframes pulsa {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.25); }
-}
-
-.brilho {
-  fill: #fffbe8;
-  filter: drop-shadow(0 0 2px #ffd23f);
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 0.8px rgba(255, 220, 140, 0.9));
 }
 
 .legenda {
   position: absolute;
   left: 50%;
-  bottom: -14%;
+  bottom: -9%;
   transform: translateX(-50%);
-  padding: 4px 14px;
-  border-radius: 999px;
-  background: rgba(5, 13, 36, 0.7);
-  border: 1px solid rgba(255, 210, 63, 0.6);
-  color: #fff3c4;
-  font-family: var(--fonte-titulo);
-  font-weight: 700;
-  font-size: clamp(13px, 1.9vmin, 20px);
+  color: rgba(255, 243, 196, 0.75);
+  font-family: var(--fonte-texto);
+  font-style: italic;
+  font-size: clamp(12px, 1.6vmin, 17px);
+  letter-spacing: 0.04em;
   white-space: nowrap;
-  box-shadow: 0 0 18px rgba(255, 210, 63, 0.3);
+  text-shadow: 0 1px 6px rgba(0, 6, 24, 0.9);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .arco, .ponta {
-    animation: none;
+  .seta {
+    display: none;
   }
 }

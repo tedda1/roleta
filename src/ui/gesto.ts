@@ -16,13 +16,19 @@ export interface CentroRoleta {
 const LIMIAR_LANCE = 2.5; // rad/s
 const ARRASTO_MINIMO = 0.6; // rad (~1/10 de volta) arrastados contam como giro ao soltar
 const JANELA_MS = 110;
+/** Perto do centro o ângulo do dedo muda aos saltos: ali o movimento não conta. */
+const ZONA_CENTRO = 0.22;
+/** Variação de ângulo maior que isto entre dois eventos é salto (dedo cruzando o centro), não giro. */
+const SALTO_MAX = 0.9;
 
 export function ligarGesto(el: HTMLElement, store: TotemStore, obterCentro: () => CentroRoleta | null): () => void {
   let ponteiro: number | null = null;
   let thetaInicio = 0;
   let angAnterior = 0;
   let acumulado = 0;
-  let amostras: { t: number; theta: number }[] = [];
+  /** movimento real do dedo (com sinal): para trás desconta; só gira se for horário de verdade */
+  let liquido = 0;
+  let amostras: { t: number; theta: number; liquido: number }[] = [];
 
   const angulo = (e: PointerEvent, c: CentroRoleta) => Math.atan2(e.clientY - c.y, e.clientX - c.x);
 
@@ -47,7 +53,8 @@ export function ligarGesto(el: HTMLElement, store: TotemStore, obterCentro: () =
     thetaInicio = anguloAtual(store.rotacao, performance.now());
     angAnterior = angulo(e, c);
     acumulado = 0;
-    amostras = [{ t: e.timeStamp, theta: thetaInicio }];
+    liquido = 0;
+    amostras = [{ t: e.timeStamp, theta: thetaInicio, liquido: 0 }];
     store.arrastar(thetaInicio);
   };
 
@@ -60,11 +67,15 @@ export function ligarGesto(el: HTMLElement, store: TotemStore, obterCentro: () =
     if (d > Math.PI) d -= Math.PI * 2;
     if (d < -Math.PI) d += Math.PI * 2;
     angAnterior = a;
+    // perto do centro, ou num salto brusco, o ângulo não é confiável: não conta
+    const dist = Math.hypot(e.clientX - c.x, e.clientY - c.y);
+    if (dist < c.raio * ZONA_CENTRO || Math.abs(d) > SALTO_MAX) d = 0;
+    liquido += d;
     // catraca: a roleta só anda no sentido horário; arrastar para trás não a move
     if (d > 0) acumulado += d;
     const theta = thetaInicio + acumulado;
     store.arrastar(theta);
-    amostras.push({ t: e.timeStamp, theta });
+    amostras.push({ t: e.timeStamp, theta, liquido });
     while (amostras.length > 2 && e.timeStamp - amostras[0].t > JANELA_MS) amostras.shift();
   };
 
@@ -75,12 +86,13 @@ export function ligarGesto(el: HTMLElement, store: TotemStore, obterCentro: () =
     const primeiro = amostras[0];
     const dt = (ultimo.t - primeiro.t) / 1000;
     const recente = e.timeStamp - ultimo.t < 80;
-    const w = dt > 0.01 && recente ? (ultimo.theta - primeiro.theta) / dt : 0;
-    // só sentido horário (acumulado e w nunca ficam negativos por causa da catraca)
-    if (lancar && acumulado >= ARRASTO_MINIMO && w < LIMIAR_LANCE) {
+    // velocidade pelo movimento REAL do dedo (com sinal): um lance para trás dá w negativo
+    const w = dt > 0.01 && recente ? (ultimo.liquido - primeiro.liquido) / dt : 0;
+    // só sentido horário: o dedo precisa ter andado para a frente no total E no fim do gesto
+    if (lancar && liquido >= ARRASTO_MINIMO && w >= 0 && w < LIMIAR_LANCE) {
       // sem botão "Girar": arrastar um bom pedaço e soltar devagar também gira
       void store.girar(7, 1);
-    } else if (lancar && w >= LIMIAR_LANCE) {
+    } else if (lancar && w >= LIMIAR_LANCE && liquido > 0) {
       void store.girar(Math.min(16, Math.max(5, w)), 1);
     } else {
       store.soltarSemGiro();

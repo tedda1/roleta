@@ -1,0 +1,55 @@
+.raiz {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0;
+  transition: opacity 600ms ease;
+}
+
+.visivel {
+  opacity: 1;
+}
+
+.svg {
+  position: absolute;
+  inset: -12%;
+  width: 124%;
+  height: 124%;
+  overflow: visible;
+}
+
+.traco {
+  fill: none;
+  stroke-width: 0.45;
+  stroke-linecap: round;
+}
+
+.seta path {
+  fill: none;
+  stroke: #fff3c4;
+  stroke-width: 0.55;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 0.8px rgba(255, 220, 140, 0.9));
+}
+
+.legenda {
+  position: absolute;
+  left: 50%;
+  bottom: -9%;
+  transform: translateX(-50%);
+  color: rgba(255, 243, 196, 0.75);
+  font-family: var(--fonte-texto);
+  font-style: italic;
+  font-size: clamp(12px, 1.6vmin, 17px);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  text-shadow: 0 1px 6px rgba(0, 6, 24, 0.9);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seta {
+    display: none;
+  }
+}

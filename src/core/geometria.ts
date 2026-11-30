@@ -90,10 +90,11 @@ export interface OpcoesGiro {
  */
 export function planejarGiro(o: OpcoesGiro): PlanoGiro {
   const p = o.p ?? 3;
-  const tAlvo = o.tAlvo ?? 5.5;
-  const tMin = o.tMin ?? 4;
-  const tMax = o.tMax ?? 7.5;
-  const voltasMin = o.voltasMin ?? 3;
+  // giro longo (suspense): ~8,5 s em média, entre 7 e 11 s conforme a força do lance
+  const tAlvo = o.tAlvo ?? 8.5;
+  const tMin = o.tMin ?? 7;
+  const tMax = o.tMax ?? 11;
+  const voltasMin = o.voltasMin ?? 4;
   const s = o.sentido < 0 ? -1 : 1;
   const w0 = limitar(Math.abs(o.w0) || 9, 2, 30);
 

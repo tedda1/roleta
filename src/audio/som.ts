@@ -434,6 +434,66 @@ class Som {
     }
   }
 
+  /**
+   * Música da comemoração (~7 s): fanfarra alegre em Ré maior a 132 BPM — melodia de metais,
+   * acordes, baixo, bumbo/palma/chimbal e brilhos de sino no fim. Toca por cima da música de
+   * fundo (que abaixa enquanto isso).
+   */
+  festa(): void {
+    const ctx = this.pronto();
+    if (!ctx) return;
+    try {
+      const d = this.barramento(ctx);
+      const t0 = ctx.currentTime + 0.05;
+      const B = 60 / 132; // um tempo
+      const hz = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
+      // melodia: [nota MIDI, início (tempos), duração (tempos)]
+      const melodia: [number, number, number][] = [
+        [74, 0, 0.5], [78, 0.5, 0.5], [81, 1, 0.5], [86, 1.5, 1.5],
+        [85, 3, 0.5], [83, 3.5, 0.5], [81, 4, 1], [83, 5, 0.5], [85, 5.5, 0.5], [86, 6, 2],
+        [88, 8, 0.5], [86, 8.5, 0.5], [85, 9, 0.5], [83, 9.5, 0.5], [81, 10, 1], [78, 11, 1],
+        [81, 12, 0.5], [85, 12.5, 0.5], [86, 13, 3],
+      ];
+      for (const [m, ini, dur] of melodia) {
+        this.metal(hz(m), t0 + ini * B, dur * B * 0.95, 0.05, d);
+        this.nota(hz(m + 12), t0 + ini * B, Math.min(0.5, dur * B), 0.012, "triangle", d);
+      }
+      // acordes (a cada 2 tempos) e baixo (a cada tempo)
+      const acordes: [number, number[]][] = [
+        [0, [62, 66, 69]], [2, [62, 66, 69]], [4, [62, 67, 71]], [6, [61, 64, 69]],
+        [8, [62, 66, 71]], [10, [62, 67, 71]], [12, [61, 64, 69]], [13, [62, 66, 69]], [14, [62, 66, 69]],
+      ];
+      const baixo = [50, 50, 50, 50, 43, 43, 45, 45, 47, 47, 43, 43, 45, 50, 50, 50];
+      acordes.forEach(([ini, notas], k) => {
+        const fim = k + 1 < acordes.length ? acordes[k + 1][0] : 16;
+        for (const m of notas) this.nota(hz(m), t0 + ini * B, (fim - ini) * B, 0.022, "triangle", d);
+      });
+      baixo.forEach((m, k) => this.nota(hz(m - 12), t0 + k * B, B * 0.8, 0.09, "sine", d));
+      // bateria
+      for (let k = 0; k < 16; k++) {
+        const t = t0 + k * B;
+        const o = ctx.createOscillator();
+        o.type = "sine";
+        o.frequency.setValueAtTime(130, t);
+        o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.22, t + 0.005);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+        o.connect(g).connect(d);
+        o.start(t);
+        o.stop(t + 0.3);
+        if (k % 2 === 1) this.ruido(ctx, t, 0.16, "bandpass", 1700, 1500, 0.07, 0.003, d, 1.2);
+        this.ruido(ctx, t + B / 2, 0.05, "highpass", 7500, 8000, 0.03, 0.002, d);
+      }
+      // prato no começo e chuva de sinos no fim
+      this.ruido(ctx, t0, 1.4, "highpass", 5000, 8000, 0.06, 0.005, d);
+      [98, 95, 93, 90, 88, 86].forEach((m, i) => this.sino(hz(m), t0 + 13 * B + i * 0.09, 0.012, d));
+    } catch {
+      /* ignora */
+    }
+  }
+
   /** Cadente de fundo cruzando o céu: assobio agudo descendo, bem baixinho. */
   meteoro(): void {
     const ctx = this.pronto();

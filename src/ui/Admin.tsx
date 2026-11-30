@@ -20,9 +20,13 @@ import {
 } from "@/core/regras";
 import type { EstadoTotem, TotemStore } from "@/core/totem";
 import { AcoesEditor, EditorBrindes, ItemEditor } from "./EditorBrindes";
+import { montarRelatorio, nomeArquivoRelatorio } from "@/core/relatorio";
+import { gerarXlsx } from "@/core/xlsx";
 import { ENTRADAS, NOMES_ENTRADA, NOMES_SOM, SONS_FORMACAO, proximo, type Preferencias } from "./preferencias";
 import { ouvirSom } from "./ouvirSom";
 import { NOMES_VOLUME_MUSICA, VOLUMES_MUSICA } from "@/audio/musica";
+import { NOMES_VERSAO, VERSOES } from "@/versoes/base";
+import { NOMES_TEMA, TEMAS } from "@/arte/temas";
 import { Teclado } from "./Teclado";
 import { CampoTexto, TecladoTexto } from "./TecladoTexto";
 import s from "./Admin.module.css";
@@ -156,6 +160,21 @@ export function Admin({ store, estado, prefs, mudarPrefs, motivo3d, fechar }: Pr
     baixarJson(`roleta-backup-${carimbo()}.json`, b);
   };
 
+  /** Planilha para a mesa de entrega (resumo por brinde, entregas e jogadas por hora; sem CPF). */
+  const baixarRelatorio = () => {
+    if (!estado.evento) return;
+    const bytes = gerarXlsx(montarRelatorio(estado.evento, estado.jogadas, estado.ajustes));
+    const blob = new Blob([bytes as BlobPart], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = nomeArquivoRelatorio(estado.evento);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  };
+
   const lerArquivo = async (f: File) => {
     try {
       let bruto: unknown;
@@ -223,8 +242,14 @@ export function Admin({ store, estado, prefs, mudarPrefs, motivo3d, fechar }: Pr
 
   const preferencias = (
     <>
+      <button className={`${s.botao} ${s.primario}`} onClick={() => mudarPrefs({ ...prefs, tema: proximo(TEMAS, prefs.tema) })}>
+        Design da roleta: {NOMES_TEMA[prefs.tema]}
+      </button>
+      <button className={s.botao} onClick={() => mudarPrefs({ ...prefs, versao: proximo(VERSOES, prefs.versao) })}>
+        Versão do sorteio: {NOMES_VERSAO[prefs.versao]}
+      </button>
       <button className={s.botao} onClick={() => mudarPrefs({ ...prefs, modo: prefs.modo === "2d" ? "3d" : "2d" })}>
-        Versão: {prefs.modo === "2d" ? "2D" : "3D"} (trocar)
+        Roleta em: {prefs.modo === "2d" ? "2D" : "3D"} (trocar)
       </button>
       <button className={s.botao} onClick={() => mudarPrefs({ ...prefs, qualidade: proximaQualidade(prefs.qualidade) })}>
         Qualidade 3D: {NOMES_QUALIDADE[prefs.qualidade]}
@@ -322,6 +347,9 @@ export function Admin({ store, estado, prefs, mudarPrefs, motivo3d, fechar }: Pr
                   }
                 >
                   Liberar jogada sem CPF
+                </button>
+                <button className={`${s.botao} ${s.primario}`} onClick={baixarRelatorio}>
+                  Baixar relatório (planilha)
                 </button>
                 <button className={s.botao} onClick={exportar}>
                   Exportar backup
@@ -484,6 +512,7 @@ function itensDoEvento(ev: Evento, estado: EstadoTotem): ItemEditor[] {
     restam: estado.estoque.get(b.id) ?? 0,
     ativo: brindeAtivo(b),
     saiu: saiu.has(b.id),
+    foto: b.foto,
   }));
 }
 
@@ -505,6 +534,11 @@ function acoesDoEvento(store: TotemStore, ev: Evento, estado: EstadoTotem, execu
     reativar: (id) => executar(() => store.reativarBrinde(id), "Brinde de volta na roleta."),
     mover: (id, direcao) => executar(() => store.moverBrinde(id, direcao)),
     ajustar: (id, delta) => executar(() => store.ajustarEstoque(id, delta)),
+    foto: (id, foto) => executar(() => store.definirFotoBrinde(id, foto), foto ? "Foto salva. Ela aparece quando alguém ganhar esse brinde." : "Foto removida."),
+    avisar: (m) =>
+      void executar(() => {
+        throw new Error(m);
+      }),
   };
 }
 

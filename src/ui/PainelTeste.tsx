@@ -10,6 +10,8 @@ import type { EstadoTotem, TotemStore } from "@/core/totem";
 import { NOMES_ENTRADA, NOMES_SOM, type Entrada, type ModoPalco, type SomFormacao } from "./preferencias";
 import { ouvirSom } from "./ouvirSom";
 import { NOMES_VOLUME_MUSICA, type VolumeMusica } from "@/audio/musica";
+import { NOMES_VERSAO, type Versao } from "@/versoes/base";
+import { NOMES_TEMA, type TemaRoleta } from "@/arte/temas";
 import { NOMES_QUALIDADE, type Qualidade } from "@/palco3d/qualidade";
 import s from "./PainelTeste.module.css";
 
@@ -32,9 +34,13 @@ interface Props {
   alternarSom: () => void;
   volumeMusica: VolumeMusica;
   alternarMusica: () => void;
+  versao: Versao;
+  alternarVersao: () => void;
+  tema: TemaRoleta;
+  alternarTema: () => void;
 }
 
-export function PainelTeste({ store, estado, modo, qualidade, nivelAtivo, motivo3d, aguardandoRoleta, alternarModo, alternarQualidade, entrada, alternarEntrada, somFormacao, alternarSom, volumeMusica, alternarMusica }: Props) {
+export function PainelTeste({ store, estado, modo, qualidade, nivelAtivo, motivo3d, aguardandoRoleta, alternarModo, alternarQualidade, entrada, alternarEntrada, somFormacao, alternarSom, volumeMusica, alternarMusica, versao, alternarVersao, tema, alternarTema }: Props) {
   const [aberto, setAberto] = useState(true);
   const [auto, setAuto] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -52,7 +58,7 @@ export function PainelTeste({ store, estado, modo, qualidade, nivelAtivo, motivo
   const girar = useCallback(() => {
     // força e sentido aleatórios só para variar a animação; o resultado é sorteado no commit
     const w0 = 6 + Math.random() * 10;
-    void store.girar(w0, Math.random() < 0.5 ? -1 : 1);
+    void store.girar(w0, 1);
   }, [store]);
 
   const reiniciar = useCallback(async () => {
@@ -158,6 +164,12 @@ export function PainelTeste({ store, estado, modo, qualidade, nivelAtivo, motivo
         </button>
         <button className={s.botao} disabled={fase === "girando"} onClick={() => void reiniciar()}>
           Reiniciar brindes
+        </button>
+        <button className={`${s.botao} ${s.ligado}`} onClick={alternarTema}>
+          Design: {NOMES_TEMA[tema]}
+        </button>
+        <button className={s.botao} onClick={alternarVersao}>
+          Versão: {NOMES_VERSAO[versao]}
         </button>
         <button className={s.botao} onClick={alternarModo}>
           Ver em {modo === "3d" ? "2D" : "3D"}

@@ -10,6 +10,8 @@ export interface Brinde {
   quantidade: number;
   /** false = desativado pelo administrador (já saiu em jogadas, então não é apagado); não entra na roleta */
   ativo?: boolean;
+  /** foto do brinde (data URL de imagem já reduzida), mostrada no resultado */
+  foto?: string;
 }
 
 /** Arquivo public/brindes.json editado pelo organizador. */
@@ -79,6 +81,13 @@ export const LIMITE_BRINDES = 24;
 /** Texto da fatia digitado no cadastro (vazio = usa o nome). */
 export const LIMITE_ROTULO = 16;
 export const LIMITE_NOME = 60;
+/** Tamanho máximo da foto guardada (data URL), depois de reduzida. */
+export const LIMITE_FOTO = 400_000;
+
+/** Foto aceitável: data URL de imagem, dentro do limite. */
+export function fotoValida(v: unknown): v is string {
+  return typeof v === "string" && /^data:image\/(png|jpeg|webp);base64,/.test(v) && v.length <= LIMITE_FOTO;
+}
 
 /** Brinde que pode entrar na roleta (desativados ficam só no histórico). */
 export function brindeAtivo(b: Brinde): boolean {

@@ -33,11 +33,11 @@ Quando o CPF é confirmado:
     As constelações têm linhas finas e suaves (com um brilho que corre por elas) e estrelas com
     raios em cruz; as fitas coloridas são faixas de seda com núcleo, fios e pulsos de luz; e de vez
     em quando uma **estrela cadente** cruza o fundo (`src/palco3d/enfeites.ts`).
-  - **Toque na tela para pular.**
+  - A animação de entrada **sempre vai até o fim** (tocar na tela não pula).
 - **2D:** o cartão "descola" da tela e a roleta "levanta" em perspectiva via CSS (~1,3 s).
 
-**Girar:** não há botão — o participante **arrasta a roleta com o dedo** e solta (um lance rápido ou
-um arrasto de ~1/10 de volta). Ao parar, a **fatia vencedora acende**, o ponteiro pulsa e uma
+**Girar:** não há botão — o participante **arrasta a roleta com o dedo, no sentido horário,** e solta (um lance rápido ou
+um arrasto de ~1/10 de volta). A roleta **só gira no sentido horário**: arrastar para trás não a move, e um traço de luz sutil com setinhas ao lado da roleta mostra o sentido. O giro dura de **7 a 11 s** (≈8,5 s), conforme a força do lance. Ao parar, a **fatia vencedora acende**, o ponteiro pulsa e uma
 explosão de estrelas cadentes nas cores da logo sai do ponteiro. O **centro da roleta é a logo da empresa** num medalhão claro (`public/marca/logo-oncologygroup.webp`),
 no 2D e no 3D. Depois do resultado, volta para a tela de CPF.
 
@@ -48,6 +48,56 @@ no 2D e no 3D. Depois do resultado, volta para a tela de CPF.
   evento real). Abre sozinha com 8 brindes e traz uma barra de controles: *CPF de teste*, *Girar*,
   *Automático* (joga sem parar, ótimo para ver a roleta encolher e medir desempenho), *Reiniciar brindes*,
   troca 2D/3D, modo leve e um medidor de quadros por segundo. PIN do administrador da demonstração: `1234`.
+
+## Design da roleta
+
+A mesma roleta redonda, com outra aparência (face, aro, pinos e ponteiro, no 2D e no 3D).
+Escolha em Administrador > **Design da roleta** (ou `?tema=`; na tela de teste, botão **Design**):
+
+| Design | Como é |
+|---|---|
+| **Constelação** (`constelacao`, padrão) | O original: azuis da paleta, estrelas no aro, fitas de luz |
+| **Neon** (`neon`) | Fundo quase preto, cada fatia contornada por um tubo de neon na cor da logo, nomes brilhando |
+| **Gala dourada** (`ouro`) | Fatias alternando ouro e azul profundo (pérola quando o número é ímpar), divisórias e losangos dourados, aro de ouro e pinos de pérola |
+| **Show de cores** (`show`) | Fatias cheias nas cores da logo, brilho de vidro, divisórias brancas, lâmpadas no aro e aro cromado |
+| **Galáxia** (`galaxia`) | Cada fatia uma nebulosa (roxo, azul, verde-água) com estrelas, aro iridescente |
+
+Código: `src/arte/temas.ts` (estilos de aro/ponteiro/metais) e `src/arte/faceTemas.ts` (faces).
+
+## Versões do sorteio
+
+Em Administrador > **Versão do sorteio** (ou `?versao=`; na tela de teste, botão **Versão**):
+
+| Versão | Como é |
+|---|---|
+| **Roleta** (`roleta`, padrão) | A roleta 2D/3D de sempre |
+| **Constelação** (`constelacao`) | Cada brinde é uma estrela em volta da logo; uma cadente percorre a constelação, acendendo estrelas e ligações, e assenta na estrela do brinde (supernova) |
+| **Órbitas** (`orbitas`) | A logo é o sol; os brindes são planetas em órbitas inclinadas; o que para na mira do cometa (na frente) é o brinde |
+| **Chuva de estrelas** (`chuva`) | Os brindes caem como cadentes em fila; a que fica presa na rede de luz do meio é o brinde |
+| **Caça-níqueis cósmico** (`slots`) | Três rolos param em sequência, todos no brinde sorteado, na linha do prêmio |
+
+As versões são só **palcos**: leem o mesmo ângulo da roleta, que vem da máquina de estados, então
+param exatamente no brinde já sorteado e gravado. São desenhadas em canvas 2D com brilho (leves
+para qualquer PC), sobre o céu 2D. O gesto é o mesmo: arrastar e soltar.
+
+## Comemoração do resultado
+
+Quando a roleta (ou a versão escolhida) para, cerca de 1 s depois entra uma **tela de comemoração
+em tela cheia** (`src/ui/Celebracao.tsx`): chuva de confetes nas cores da logo, com dois "canhões"
+nos cantos; a **foto do brinde** grande com raios de luz girando atrás (sem foto, aparece o
+medalhão com a logo); o nome do brinde e o **código de retirada**; e uma **fanfarra** sintetizada
+de ~7 s (a música de fundo abaixa enquanto isso). O painel do lado da roleta some no resultado.
+**Concluir** volta para o CPF (ou volta sozinho em 12 s).
+
+## Foto dos brindes e relatório
+
+- **Foto:** Administrador > **Brindes** > botão **+ Foto** ao lado de cada brinde. A imagem é
+  reduzida (até 640 px, WebP/JPEG) e guardada junto do evento (entra no backup). Aparece no
+  resultado quando alguém ganha aquele brinde. **Tirar foto** remove.
+- **Relatório:** Administrador > aba Evento > **Baixar relatório (planilha)**. Gera um `.xlsx`
+  (abre no Excel, LibreOffice e Google Planilhas) com três abas: **Resumo** (por brinde: inicial,
+  ajustes, saíram, estornados, restam, situação e total), **Entregas** (código de retirada, data,
+  hora, brinde, tipo e situação) e **Por hora**. **Sem CPF.**
 
 ## Qualidade do 3D
 

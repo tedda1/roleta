@@ -25,6 +25,7 @@ import {
   ModoSorteio,
   brindeAtivo,
   calcularEstoque,
+  fotoValida,
   cpfJaUsado,
   itensSorteaveis,
   novoId,
@@ -328,8 +329,13 @@ export class TotemStore {
     }
   }
 
-  /** Lança a roleta. Grava o resultado ANTES de animar. w0 em rad/s; sentido +1 horário. */
-  async girar(w0: number = W0_BOTAO, sentido = 1): Promise<void> {
+  /**
+   * Lança a roleta. Grava o resultado ANTES de animar. w0 em rad/s.
+   * A roleta gira SÓ no sentido horário: `_sentido` é ignorado (mantido por compatibilidade).
+   */
+  async girar(w0: number = W0_BOTAO, _sentido = 1): Promise<void> {
+    void _sentido;
+    const sentido = 1;
     if (this.travado || this.estado.fase !== "pronto" || !this.db) return;
     const chave = this.estado.avulsa ? `avulsa#${novoId()}` : this.cpfChave;
     if (!chave) return;
@@ -506,6 +512,23 @@ export class TotemStore {
     await this.salvarEventoAlterado({
       ...ev,
       brindes: ev.brindes.map((b) => (b.id === id ? { ...b, nome, rotulo: rotulo || nome } : b)),
+    });
+  }
+
+  /** Põe (ou tira, com null) a foto do brinde. A foto já vem reduzida (data URL). */
+  async definirFotoBrinde(id: string, foto: string | null): Promise<void> {
+    const ev = this.eventoEditavel();
+    this.exigirBrinde(ev, id);
+    if (foto !== null && !fotoValida(foto)) throw new Error("Foto inválida ou grande demais.");
+    await this.salvarEventoAlterado({
+      ...ev,
+      brindes: ev.brindes.map((b) => {
+        if (b.id !== id) return b;
+        const novo = { ...b };
+        if (foto) novo.foto = foto;
+        else delete novo.foto;
+        return novo;
+      }),
     });
   }
 

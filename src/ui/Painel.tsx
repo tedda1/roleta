@@ -9,10 +9,6 @@ interface Props {
   store: TotemStore;
   estado: EstadoTotem;
   abrirAdmin: () => void;
-  /** 3D: o painel com "Girar" fica escondido até a estrela virar roleta. */
-  aguardandoRoleta?: boolean;
-  /** 2D: o painel entra com atraso fixo de CSS (a chegada 2D é curta). */
-  atrasoCss?: boolean;
 }
 
 function Visor({ digitos, ok }: { digitos: string; ok?: boolean }) {
@@ -23,19 +19,6 @@ function Visor({ digitos, ok }: { digitos: string; ok?: boolean }) {
       <span>{texto}</span>
       <span className={s.resto}>{mascara.slice(texto.length)}</span>
     </div>
-  );
-}
-
-function Chances({ estado }: { estado: EstadoTotem }) {
-  const n = estado.fatias.length;
-  if (!n || !estado.evento) return null;
-  const porUnidade = estado.evento.modoSorteio === "porUnidade";
-  return (
-    <p className={s.chip}>
-      <span className={s.ponto} />
-      {n === 1 ? "1 brinde na roleta" : `${n} brindes na roleta`}
-      {!porUnidade && n > 1 && <> · chance de 1 em {n}</>}
-    </p>
   );
 }
 
@@ -56,7 +39,7 @@ export function CpfSaindo({ digitos, variante }: { digitos: string; variante: "e
   );
 }
 
-export function Painel({ store, estado, abrirAdmin, aguardandoRoleta = false, atrasoCss = true }: Props) {
+export function Painel({ store, estado, abrirAdmin }: Props) {
   const { fase } = estado;
 
   if (fase === "carregando") {
@@ -110,20 +93,6 @@ export function Painel({ store, estado, abrirAdmin, aguardandoRoleta = false, at
   if (fase === "atracao" || fase === "cpf") {
     return (
       <section className={`${s.painel} ${s.painelCpf}`}>
-        <div className={s.cabecaCpf}>
-          <p className={s.kicker}>{estado.evento?.nome ?? "Convenção 2026"}</p>
-          <h1 className={s.titulo}>
-            Constelação
-            <br />
-            de Brindes
-          </h1>
-          <p className={s.lema}>A nossa força é brilhar juntos.</p>
-          <Chances estado={estado} />
-          <p className={s.lgpd}>
-            Usamos o CPF só para garantir uma jogada por pessoa. Não guardamos o número: guardamos um código protegido,
-            apagado ao fim do evento.
-          </p>
-        </div>
         <div className={s.entradaCpf}>
           <h2 className={s.tituloMenor}>Digite seu CPF</h2>
           <Visor digitos={estado.digitos} />
@@ -146,65 +115,20 @@ export function Painel({ store, estado, abrirAdmin, aguardandoRoleta = false, at
     );
   }
 
-  // CPF confirmado: a roleta chegou; o painel lateral entra depois da animação.
-  if (fase === "pronto") {
-    return (
-      <section
-        className={`${s.painel} ${aguardandoRoleta ? s.escondido : atrasoCss ? s.depoisDaChegada : s.entrarAgora}`}
-        aria-hidden={aguardandoRoleta}
-      >
-        {estado.avulsa ? (
-          <>
-            <p className={s.kicker}>Jogada liberada pela equipe</p>
-            <h2 className={s.titulo}>Pode girar!</h2>
-          </>
-        ) : (
-          <>
-            <p className={s.kicker}>CPF confirmado ✓</p>
-            <h2 className={s.titulo}>Agora é com você!</h2>
-          </>
-        )}
-        <Chances estado={estado} />
-        <p className={`${s.aviso} ${estado.aviso ? s.avisoAtivo : ""}`} role="status">
-          {estado.aviso ?? " "}
-        </p>
-        {/* sem botão: o participante gira a roleta arrastando com o dedo */}
-        <div className={s.arraste} aria-live="polite">
-          <span className={s.maozinha} aria-hidden>
-            ☝
-          </span>
-          <span className={s.arrasteTexto}>Arraste a roleta para girar!</span>
-        </div>
-        <p className={s.dica}>Encoste o dedo na roleta, arraste e solte</p>
-        <div className={s.rodape}>
-          {!estado.avulsa && (
-            <button className={s.botaoTexto} onClick={() => store.apagar()}>
-              Corrigir CPF
-            </button>
-          )}
-          <button className={s.botaoTexto} onClick={() => store.cancelar()}>
-            Cancelar
-          </button>
-        </div>
-      </section>
-    );
-  }
-
-  if (fase === "girando") {
-    return (
-      <section className={s.painel}>
-        <p className={s.kicker}>As estrelas estão se alinhando</p>
-        <h2 className={s.titulo}>Boa sorte!</h2>
-        <Chances estado={estado} />
-      </section>
-    );
-  }
+  // Com a roleta na tela (pronto/girando) não há painel ao lado: a roleta fica sozinha, no centro,
+  // com a indicação discreta do sentido de giro. (O resultado é a comemoração em tela cheia.)
+  if (fase === "pronto" || fase === "girando") return null;
 
   if (fase === "resultado" && estado.jogadaAtual) {
     const j = estado.jogadaAtual;
+    const foto = estado.evento?.brindes.find((b) => b.id === j.brindeId)?.foto;
     return (
       <section className={s.painel}>
         <div className={s.cartao}>
+          {foto && (
+            // eslint-disable-next-line @next/next/no-img-element -- foto local (data URL)
+            <img className={s.fotoPremio} src={foto} alt={j.brindeNome} />
+          )}
           <p className={s.kicker}>Você ganhou</p>
           <h2 className={s.premio}>{j.brindeNome}</h2>
           <p className={s.codigo}>

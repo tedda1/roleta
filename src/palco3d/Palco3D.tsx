@@ -6,6 +6,7 @@ import { Cena } from "./cena";
 import { avaliarWebGL } from "./deteccao";
 import { Qualidade, resolverNivel } from "./qualidade";
 import type { Entrada } from "@/ui/preferencias";
+import type { TemaRoleta } from "@/arte/temas";
 
 interface Props {
   store: TotemStore;
@@ -13,11 +14,12 @@ interface Props {
   fase: Fase;
   qualidade: Qualidade;
   entrada: Entrada;
+  tema: TemaRoleta;
   celulaRef: RefObject<HTMLDivElement | null>;
   aoFalhar: (motivo: string) => void;
 }
 
-export default function Palco3D({ store, fatias, fase, qualidade, entrada, celulaRef, aoFalhar }: Props) {
+export default function Palco3D({ store, fatias, fase, qualidade, entrada, tema, celulaRef, aoFalhar }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const cenaRef = useRef<Cena | null>(null);
   const fatiasRef = useRef(fatias);
@@ -36,6 +38,7 @@ export default function Palco3D({ store, fatias, fase, qualidade, entrada, celul
       cena = new Cena(host, store, {
         nivel: resolverNivel(qualidade, av.renderizador),
         entrada,
+        tema,
         obterCelula: () => celulaRef.current?.getBoundingClientRect() ?? null,
         aoFalhar,
       });
@@ -52,7 +55,7 @@ export default function Palco3D({ store, fatias, fase, qualidade, entrada, celul
       cena.destruir();
       cenaRef.current = null;
     };
-  }, [store, qualidade, entrada, celulaRef, aoFalhar]);
+  }, [store, qualidade, entrada, tema, celulaRef, aoFalhar]);
 
   useEffect(() => {
     fatiasRef.current = fatias;

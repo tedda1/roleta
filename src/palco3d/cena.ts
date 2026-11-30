@@ -539,7 +539,9 @@ const FRAG_FITA = /* glsl */ `
     float b = 1.0 - abs(vLado);
     float nucleo = pow(b, 16.0) * 0.9;
     float corpo = pow(b, 2.4) * 0.34 + pow(b, 6.0) * 0.28;
-    float fios = (0.5 + 0.5 * cos(vLado * 22.0 + vAo * 30.0)) * pow(b, 1.4) * 0.16 * vFace;
+    // dois fios contínuos em paralelo, um de cada lado do núcleo (antes eram tracejados e finos)
+    float dl = abs(vLado) - 0.68;
+    float fios = exp(-dl * dl / 0.0075) * (0.5 + 0.5 * vFace) * 0.55;
     float onda = 0.72 + 0.28 * sin(vAo * 14.0 - uTempo * 1.1);
     float pulso = pow(max(0.0, sin(vAo * 7.0 - uTempo * 0.8)), 30.0) * pow(b, 3.0);
     float pontas = smoothstep(0.0, 0.14, vAo) * smoothstep(1.0, 0.84, vAo);
@@ -548,13 +550,14 @@ const FRAG_FITA = /* glsl */ `
     vec3 sat = clamp(mix(vec3(dot(vCor, vec3(0.2126, 0.7152, 0.0722))), vCor, 1.5), 0.0, 1.0);
     // o núcleo fica na própria cor (só um toque de branco); intensidade com teto, para o meio da
     // fita não estourar em branco (com bloom, ainda um pouco menos)
-    vec3 cor = mix(sat, vec3(1.0), clamp(nucleo * 0.08 + pulso * 0.2, 0.0, 0.22));
-    a = min(a * 0.85, 0.78);
+    vec3 cor = mix(sat, vec3(1.0), clamp(nucleo * 0.08 + fios * 0.12 + pulso * 0.2, 0.0, 0.22));
+    a = min(a, 0.9);
     #ifdef NO_ALVO_HDR
-    a = min(a * 0.9, 0.85);
+    a = min(a * 0.85, 0.8);
     cor = mix(sat, vec3(1.0), clamp(nucleo * 0.06 + pulso * 0.18, 0.0, 0.2));
     #endif
-    gl_FragColor = vec4(cor * a, a);
+    // intensidade linear (alfa 1): o corpo colorido aparece bem mais, sem branquear o meio
+    gl_FragColor = vec4(cor * a, 1.0);
     #ifdef COR_CORRETA
     // converte só o TOM para a saída (sRGB); a intensidade (queda do brilho) fica como foi ajustada
     float pico = max(max(gl_FragColor.r, gl_FragColor.g), gl_FragColor.b);
